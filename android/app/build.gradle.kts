@@ -57,12 +57,12 @@ logger.lifecycle(
 )
 
 android {
-    namespace = "com.muse.regtool"
+    namespace = "com.muse.infinity"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "com.muse.regtool"
+        applicationId = "com.muse.infinity"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -130,7 +130,7 @@ android.applicationVariants.all {
     val variantVersionName = versionName
     outputs.all {
         val impl = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-        impl.outputFileName = "MuseRegTool-v$variantVersionName.apk"
+        impl.outputFileName = "MuseInfinity-v$variantVersionName.apk"
     }
 }
 

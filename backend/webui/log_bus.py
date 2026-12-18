@@ -58,9 +58,14 @@ def error(source: str, message: str, **extra) -> dict:
     return publish("ERROR", source, message, **extra)
 
 
-def snapshot(limit: int = 200) -> list[dict]:
+def snapshot(limit: int = 200, after_id: int = 0) -> list[dict]:
     with _lock:
         items = list(_recent)
+    after = max(0, int(after_id or 0))
+    if after:
+        items = [entry for entry in items if int(entry.get("id") or 0) > after]
+        limit = max(1, min(int(limit or 200), _MAX_RECENT))
+        return items[:limit]
     limit = max(1, min(int(limit or 200), _MAX_RECENT))
     return items[-limit:]
 

@@ -1,6 +1,6 @@
-# Muse Reg Tool Android 客户端（纯 Kotlin 原生）
+# Muse Infinity Android 客户端（纯 Kotlin 原生）
 
-本目录是 Muse Reg Tool 二创版的安卓客户端工程，**全部使用 Kotlin + Jetpack Compose（Material3）+ OkHttp 原生实现，不使用 WebView**。界面与交互参考 Maple_Code 的工程与设计规范，并沿用其「环境指纹读取配置 → 发布构建」流程：
+本目录是 Muse Infinity 的安卓客户端工程，全部使用 Kotlin + Jetpack Compose（Material3）+ OkHttp 原生实现；**除会话/诊断页面按需在 AndroidView 中加载真实 muse.ai 网页外，不使用 WebView 作为界面框架**。界面与交互参考 Maple_Code 的工程与设计规范，并沿用其「环境指纹读取配置 → 发布构建」流程：
 
 - `app/src/main/java/com/muse/regtool/MainActivity.kt`：单 Activity 入口（`ComponentActivity` + `setContent`）
 - `MuseApp.kt`：原生 Compose 界面（概览 / 注册 / 数据 / 日志 / 设置五个标签，浅深色跟随系统）
@@ -11,13 +11,17 @@
 
 ## 支持功能
 
+- 应用名 Muse Infinity，包名 `com.muse.infinity`，蓝底白线 ∞ 无限图标
+- 会话：选择账号后在 AndroidView WebView 中注入 hatch_sess 打开真实 muse.ai 页面（人工验证码/2FA/诊断）
+- 账号：号池/注册结果、一键配置未配置 2FA、打开会话、查看凭证、删除
+
 - 概览：连接状态、邮箱/成号/已配置 2FA/邀请码余量等统计
 - 注册：单次注册、全自动批量启动/暂停/恢复/停止与状态展示
 - 数据：注册结果列表（筛选、测活、补兑、查看凭证、配置/查看 2FA、删除）；失败邮箱列表（勾选/全选、重试间隔/次数/并发/代理、批量重试与停止、进度）
 - 日志：OkHttp 实时读取 `/api/logs/stream` SSE，按级别筛选、清空
 - 设置：服务地址切换/恢复默认、2FA 配置（TOTP Worker 地址、自动配置开关、保存、测试）、邮箱配置（动态 providers 与字段、保存、测试连通性）、版本与环境指纹
 
-> 客户端通过 REST API 连接 Muse Reg Tool 后端；后端 Python 注册服务需在手机本机（默认 `http://127.0.0.1:8766/`）或局域网电脑上启动。服务地址可在「设置」中修改。
+> 客户端通过 REST API 连接 Muse Infinity 后端；后端 Python 注册服务需在手机本机（默认 `http://127.0.0.1:8766/`）或局域网电脑上启动。服务地址可在「设置」中修改。
 
 ## 环境要求
 
@@ -33,7 +37,7 @@ cd android
 ./gradlew :app:assembleRelease
 ```
 
-APK 输出到 `app/build/outputs/apk/debug/` 与 `app/build/outputs/apk/release/`，文件名为 `MuseRegTool-v<version>.apk`。
+APK 输出到 `app/build/outputs/apk/debug/` 与 `app/build/outputs/apk/release/`，文件名为 `MuseInfinity-v<version>.apk`。
 
 ## 环境变量 / 本地配置
 
@@ -56,7 +60,7 @@ APK 输出到 `app/build/outputs/apk/debug/` 与 `app/build/outputs/apk/release/
 
 1. `verify`：编译检查 + Lint + Debug 构建，上传 Debug APK 产物；
 2. `build-release`：读取签名 Secrets 构建并验证 Release APK，上传产物与 `mapping.txt`；
-3. `publish-release`：仅在推送 `v*` 标签时运行，生成 `update.json` 并创建正式 GitHub Release，附带 `MuseRegTool-v<版本>.apk`。
+3. `publish-release`：仅在推送 `v*` 标签时运行，生成 `update.json` 并创建正式 GitHub Release，附带 `MuseInfinity-v<版本>.apk`。
 
 在仓库 `Settings → Secrets and variables → Actions` 配置（可选，未配置时使用调试签名并在日志警告）：
 

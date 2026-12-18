@@ -19,6 +19,7 @@ from backend.mail.providers import (  # noqa: E402
 )
 
 from . import db  # noqa: E402
+from .services import two_factor as two_factor_service  # noqa: E402
 from .verification import RunVerification, VerificationCancelled, VerificationConflict
 from .streams import RunEvents
 from .task_logging import TaskLogHandler
@@ -112,10 +113,13 @@ def _do_register(
         auto_pool_own = bool(options.get("auto_pool_own_code", True))
 
         def _on_phase(stage: str, info: dict) -> None:
+            real_email = info.get("email") or email
+            message = info.get("message") or ""
+            db.update_run_progress(run_id, stage=stage, message=message, email=real_email)
             _emit_status(run_id, "phase", {
                 "phase": stage,
-                "email": info.get("email") or email,
-                "message": info.get("message") or "",
+                "email": real_email,
+                "message": message,
             })
 
         def _on_early_save(res: MuseRegisterResult) -> None:
@@ -135,7 +139,28 @@ def _do_register(
                 raise MuseFlowError("已取消人工验证", stage=flow.result.stage,
                                     category="cancelled", registered=flow.result.registered) from exc
 
+        existing_totp = ""
+        if email and "@placeholder.local" not in email.lower():
+            try:
+                cred = db.get_registered(email) or {}
+                existing_totp = str(cred.get("totp_secret") or "").strip()
+            except Exception:
+                existing_totp = ""
+
+        def _fetch_totp_code(secret: str) -> str:
+            base = (db.get_setting("totp_worker_url", "") or "").strip() or two_factor_service.DEFAULT_WORKER_URL
+            if not base:
+                raise RuntimeError("未配置 TOTP Worker 地址")
+            payload = two_factor_service.fetch_worker_code(base, secret)
+            code = str(payload.get("code") or "").strip()
+            if not code:
+                raise RuntimeError("TOTP Worker 未返回验证码")
+            log.info("[register] 已通过 Cloudflare TOTP Worker 自动获取二次认证码")
+            return code
+
         flow = MuseFlow(
+            totp_secret=existing_totp,
+            fetch_totp_code=_fetch_totp_code,
             proxy=options.get("proxy"),
             impersonate=options.get("impersonate") or "chrome142",
             lang=options.get("lang") or "ja",

@@ -68,6 +68,16 @@ class AutoLoopStartReq(BaseModel):
     resolve_ip: bool = True
     redeem_mode: Literal["pool", "none"] = "pool"
     auto_pool_own_code: bool = True
+
+
+class SaveBoundTwoFactorReq(BaseModel):
+    secret: str = Field(..., min_length=8, max_length=256)
+    factor_id: str = Field("muse", max_length=128)
+
+
+class DeleteFailedEmailsReq(BaseModel):
+    emails: Optional[list[str]] = None
+    all: bool = False
     stop_on_reject: bool = True
 
 

@@ -1,4 +1,4 @@
-name: 配置 Muse Reg Tool 构建环境
+name: 配置 Muse Infinity 构建环境
 description: 安装 JDK、Gradle 与 Android SDK，供 Android 校验与发布工作流共用
 
 runs:

@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from backend.webui import db
 from backend.webui.failed_retry import CONTROLLER as RETRY
-from backend.webui.schemas import RetryFailedReq
+from backend.webui.schemas import DeleteFailedEmailsReq, RetryFailedReq
 
 router = APIRouter()
 
@@ -44,3 +44,13 @@ def api_retry_stop():
     if not result.get("ok"):
         raise HTTPException(400, result.get("error") or "停止失败")
     return result
+
+
+@router.post("/api/failed-emails/delete")
+def api_delete_failed_emails(req: DeleteFailedEmailsReq):
+    if RETRY.status().get("state") == "running":
+        raise HTTPException(400, "失败邮箱重试任务正在运行，请先停止再删除")
+    if not req.all and not (req.emails or []):
+        raise HTTPException(400, "需要 emails 或 all=true")
+    deleted = db.delete_failed_runs(req.emails, all_failed=req.all)
+    return {"ok": True, "deleted": deleted, "summary": db.failed_emails_summary()}

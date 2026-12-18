@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Muse Reg Tool",
+    "title": "Muse Infinity",
     "version": "0.1.0"
   },
   "paths": {
@@ -1097,6 +1097,54 @@
         }
       }
     },
+    "/api/registered/{email}/2fa/secret": {
+      "post": {
+        "summary": "Api Save Bound Two Factor",
+        "description": "保存 WebView 同源接口从 Muse 真实绑定流程拿到的 TOTP 密钥。",
+        "operationId": "api_save_bound_two_factor_api_registered__email__2fa_secret_post",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Email"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBoundTwoFactorReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registered/{email}": {
       "get": {
         "summary": "Api Registered One",
@@ -1507,6 +1555,17 @@
               "default": 200,
               "title": "Limit"
             }
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After Id"
+            }
           }
         ],
         "responses": {
@@ -1701,6 +1760,42 @@
         }
       }
     },
+    "/api/failed-emails/delete": {
+      "post": {
+        "summary": "Api Delete Failed Emails",
+        "operationId": "api_delete_failed_emails_api_failed_emails_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteFailedEmailsReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -1804,11 +1899,6 @@
           "auto_pool_own_code": {
             "type": "boolean",
             "title": "Auto Pool Own Code",
-            "default": true
-          },
-          "stop_on_reject": {
-            "type": "boolean",
-            "title": "Stop On Reject",
             "default": true
           }
         },
@@ -1940,6 +2030,36 @@
           "emails"
         ],
         "title": "ConfigureTwoFactorReq"
+      },
+      "DeleteFailedEmailsReq": {
+        "properties": {
+          "emails": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emails"
+          },
+          "all": {
+            "type": "boolean",
+            "title": "All",
+            "default": false
+          },
+          "stop_on_reject": {
+            "type": "boolean",
+            "title": "Stop On Reject",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "DeleteFailedEmailsReq"
       },
       "ExportRegisteredReq": {
         "properties": {
@@ -2343,6 +2463,27 @@
           "emails"
         ],
         "title": "RetryFailedReq"
+      },
+      "SaveBoundTwoFactorReq": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "Secret"
+          },
+          "factor_id": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Factor Id",
+            "default": "muse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "title": "SaveBoundTwoFactorReq"
       },
       "SaveMailConfigReq": {
         "properties": {

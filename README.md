@@ -1,10 +1,12 @@
-# Muse Reg Tool
+# Muse Infinity
 
 [![版本](https://img.shields.io/badge/version-2.7.0-blue)](docs/changelog.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](requirements/runtime.txt)
 [![许可证](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE)
 
-面向 `muse.ai` 的 HTTP 注册流程与账号管理工具，提供 FastAPI 服务和 Vue 3 + Element Plus 控制台，支持邮箱管理、任务日志、邀请码管理及账号结果导出。
+**Muse Infinity** 是整合型 Muse.ai 工作台：纯 Kotlin + Jetpack Compose 原生安卓客户端（会话/账号/注册机/设置）+ Python 纯 HTTP 注册机后端（FastAPI + SQLite + Config 协议引擎）+ WebView 真实网页会话/诊断 + 自建 Cloudflare TOTP Worker。
+
+> 本仓库为全新整合项目，独立维护；保留上游 `gujiangjiang/muse-reg-tool`、`kakawaa/muse-JP-Reg`、`snowfishgo/muse-protocol` 与 `Kongbai333/muse-android` 的设计参考与许可证声明（AGPL-3.0 / MIT 等，详见 LICENSE、NOTICE 与文档致谢）。
 
 ## 功能
 
@@ -100,9 +102,9 @@
 本项目延续原始代码的 [AGPL-3.0 许可证](LICENSE)。请遵守目标站点服务条款及适用法律，仅对自己有权使用的邮箱和账号进行操作。
 
 
-## 二创说明（Cloud Mail 自建邮箱 provider）
+## 项目说明（Muse Infinity 整合版）
 
-本仓库是在 [gujiangjiang/muse-reg-tool](https://github.com/gujiangjiang/muse-reg-tool) 基础上做的二次创作，新增了对自部署 **Cloud Mail**（[maillab/cloud-mail](https://github.com/maillab/cloud-mail)）无限邮箱的支持：
+本仓库是在 [gujiangjiang/muse-reg-tool](https://github.com/jinzechen/Muse_Infinity) 基础上做的二次创作，新增了对自部署 **Cloud Mail**（[maillab/cloud-mail](https://github.com/maillab/cloud-mail)）无限邮箱的支持：
 
 - 新增 provider `cloud_mail`：`backend/mail/providers/cloud_mail.py`
 - WebUI「邮箱配置」里选择「Cloud Mail（自建邮箱）」，填写 4 项即可：

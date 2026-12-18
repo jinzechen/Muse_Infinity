@@ -39,8 +39,8 @@ jobs:
       - name: 上传 Debug APK 产物
         uses: actions/upload-artifact@v4
         with:
-          name: MuseRegTool-Debug-APK
-          path: android/app/build/outputs/apk/debug/MuseRegTool-v*.apk
+          name: MuseInfinity-Debug-APK
+          path: android/app/build/outputs/apk/debug/MuseInfinity-v*.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -106,8 +106,8 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          release_apks=(android/app/build/outputs/apk/release/MuseRegTool-v*.apk)
-          debug_apks=(android/app/build/outputs/apk/debug/MuseRegTool-v*.apk)
+          release_apks=(android/app/build/outputs/apk/release/MuseInfinity-v*.apk)
+          debug_apks=(android/app/build/outputs/apk/debug/MuseInfinity-v*.apk)
           if [[ ${#release_apks[@]} -ne 1 || ${#debug_apks[@]} -ne 1 ]]; then
             echo "::error::APK 数量异常 release=${#release_apks[@]} debug=${#debug_apks[@]}"
             exit 1
@@ -120,19 +120,19 @@ jobs:
             exit 1
           fi
           mkdir -p dist-android
-          cp "${release_apks[0]}" "dist-android/MuseRegTool-v${version_name}.apk"
-          cp "${release_apks[0]}" "dist-android/MuseRegTool-latest.apk"
-          cp "${debug_apks[0]}" "dist-android/MuseRegTool-debug-${GITHUB_SHA::7}.apk"
+          cp "${release_apks[0]}" "dist-android/MuseInfinity-v${version_name}.apk"
+          cp "${release_apks[0]}" "dist-android/MuseInfinity-latest.apk"
+          cp "${debug_apks[0]}" "dist-android/MuseInfinity-debug-${GITHUB_SHA::7}.apk"
           echo "version=${version_name}" >> "$GITHUB_OUTPUT"
           ls -lh dist-android
 
       - name: 上传 Release APK 产物
         uses: actions/upload-artifact@v4
         with:
-          name: MuseRegTool-Release-APK
+          name: MuseInfinity-Release-APK
           path: |
-            dist-android/MuseRegTool-v${{ steps.apk.outputs.version }}.apk
-            dist-android/MuseRegTool-latest.apk
+            dist-android/MuseInfinity-v${{ steps.apk.outputs.version }}.apk
+            dist-android/MuseInfinity-latest.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -161,7 +161,7 @@ jobs:
       - name: 下载 Release APK
         uses: actions/download-artifact@v4
         with:
-          name: MuseRegTool-Release-APK
+          name: MuseInfinity-Release-APK
           path: dist-android
 
       - name: 生成更新清单 update.json
@@ -170,7 +170,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_NUM="${VERSION#v}"
-          APK_PATH="dist-android/MuseRegTool-v${VERSION_NUM}.apk"
+          APK_PATH="dist-android/MuseInfinity-v${VERSION_NUM}.apk"
           apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
           cert_sha256=""
           if [[ -n "$apksigner_path" ]]; then
@@ -179,7 +179,7 @@ jobs:
           fi
           jq -n \
             --arg version "$VERSION_NUM" \
-            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/MuseRegTool-v${VERSION_NUM}.apk" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/MuseInfinity-v${VERSION_NUM}.apk" \
             --argjson size "$(stat -c %s "$APK_PATH")" \
             --arg sha256 "$(sha256sum "$APK_PATH" | cut -d ' ' -f 1)" \
             --arg cert "$cert_sha256" \
@@ -190,10 +190,10 @@ jobs:
       - name: 创建正式 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Muse Reg Tool ${{ github.ref_name }}
+          name: Muse Infinity ${{ github.ref_name }}
           body_path: docs/release-notes.md
           files: |
-            dist-android/MuseRegTool-v*.apk
+            dist-android/MuseInfinity-v*.apk
             dist-android/update.json
           draft: false
           prerelease: false

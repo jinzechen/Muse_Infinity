@@ -36,6 +36,26 @@ def finish_run(
             )
 
 
+def update_run_progress(run_id: str, *, stage: str = "", message: str = "", email: str = "") -> None:
+    """记录运行中的阶段进度与真实邮箱，供 App 轮询/状态接口实时显示。"""
+    fields = []
+    params: list = []
+    if stage:
+        fields.append("stage=?")
+        params.append(stage)
+    if message is not None and message != "":
+        fields.append("progress_message=?")
+        params.append(str(message)[:400])
+    if email and "@placeholder.local" not in email.lower():
+        fields.append("email=?")
+        params.append(email.lower())
+    if not fields:
+        return
+    with _lock, _transaction():
+        con = _conn()
+        con.execute(f"UPDATE runs SET {', '.join(fields)} WHERE run_id=?", (*params, run_id))
+
+
 def get_run(run_id: str) -> Optional[dict]:
     con = _conn()
     row = con.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
@@ -118,3 +138,30 @@ def failed_emails_summary() -> dict:
         key = (row["cat"] or "unknown")
         by_category[key] = by_category.get(key, 0) + 1
     return {"total": total, "by_category": by_category}
+
+
+def delete_failed_runs(emails: Optional[list[str]] = None, *, all_failed: bool = False) -> int:
+    """删除失败运行记录；all_failed 只删除失败列表实际展示的邮箱。"""
+    if all_failed:
+        emails = [row["email"] for row in list_failed_emails(limit=100000)]
+    cleaned = []
+    seen = set()
+    for raw in emails or []:
+        email = str(raw or "").strip().lower()
+        if email and email not in seen:
+            seen.add(email)
+            cleaned.append(email)
+    if not cleaned:
+        return 0
+    total = 0
+    with _lock, _transaction():
+        con = _conn()
+        for index in range(0, len(cleaned), 500):
+            part = cleaned[index:index + 500]
+            placeholders = ",".join("?" * len(part))
+            rc = con.execute(
+                f"DELETE FROM runs WHERE status='failed' AND lower(email) IN ({placeholders})",
+                part,
+            )
+            total += rc.rowcount
+    return total

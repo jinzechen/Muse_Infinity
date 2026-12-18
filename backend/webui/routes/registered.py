@@ -8,9 +8,11 @@ from backend.registration.flow import check_account_live, redeem_registered_acco
 from backend.webui import db, export_formats
 from backend.webui.schemas import (
     BulkDeleteRegisteredReq, CheckLiveReq, ConfigureTwoFactorReq, ExportRegisteredReq, RedeemAccountReq,
+    SaveBoundTwoFactorReq,
 )
 from backend.webui.services import registered as service
 from backend.webui.services import two_factor as two_factor_service
+from backend.core.totp import normalize_secret, TOTPError
 import logging
 logger = logging.getLogger("webui")
 
@@ -94,6 +96,21 @@ def api_registered_two_factor(email: str):
     except LookupError:
         raise HTTPException(404, "not found")
     return {"ok": True, **payload}
+
+
+@router.post("/api/registered/{email}/2fa/secret")
+def api_save_bound_two_factor(email: str, req: SaveBoundTwoFactorReq):
+    """保存 WebView 同源接口从 Muse 真实绑定流程拿到的 TOTP 密钥。"""
+    normalized_email = (email or "").strip().lower()
+    if not db.get_registered(normalized_email):
+        raise HTTPException(404, "not found")
+    try:
+        secret = normalize_secret(req.secret)
+    except TOTPError as exc:
+        raise HTTPException(400, f"TOTP 密钥格式无效: {exc}")
+    db.set_registered_two_factor(normalized_email, secret, (req.factor_id or "muse").strip() or "muse")
+    payload = two_factor_service.account_two_factor(db, normalized_email)
+    return {"ok": True, "bound": True, **payload}
 
 
 @router.get("/api/registered/{email}")

@@ -1,4 +1,4 @@
-# Muse Reg Tool 运行依赖（Python 3.10+）
+# Muse Infinity 运行依赖（Python 3.10+）
 
 # HTTP 客户端；使用已验证支持 chrome142 的 curl-cffi 版本
 curl-cffi>=0.17.0,<1

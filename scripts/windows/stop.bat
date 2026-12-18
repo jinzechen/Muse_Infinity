@@ -1,8 +1,8 @@
 @echo off
 chcp 65001 >nul
-title 停止 Muse Reg Tool
+title 停止 Muse Infinity
 echo ========================================================
-echo        正在停止 Muse Reg Tool (端口: 8766)...
+echo        正在停止 Muse Infinity (端口: 8766)...
 echo ========================================================
 
 for /f "tokens=5" %%a in ('netstat -aon ^| findstr :8766 ^| findstr LISTENING') do (

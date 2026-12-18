@@ -3,7 +3,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Muse Infinity: 蓝底白线的 ∞ 无限环（隐藏 M 轮廓），两侧连接节点 -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,30a15,15 0,1 0,13.8 20.9L76,59v9h-8v8h-8v8H48V66l-7.8,-7.8A15,15 0,0 0,54,30zM54,39a6,6 0,1 1,0,12a6,6 0,0 1,0,-12z" />
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,54 C47.2,41.5 30,41.5 30,54 C30,66.5 47.2,66.5 54,54 C60.8,41.5 78,41.5 78,54 C78,66.5 60.8,66.5 54,54 Z" />
+    <path
+        android:fillColor="#0A84FF"
+        android:pathData="M54,51.6a2.4,2.4 0 1 0 0,4.8a2.4,2.4 0 0 0 0,-4.8z" />
 </vector>

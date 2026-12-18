@@ -1,1 +1,1 @@
-"""Muse Reg Tool backend package."""
+"""Muse Infinity backend package."""

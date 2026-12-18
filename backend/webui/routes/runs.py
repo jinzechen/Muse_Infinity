@@ -72,6 +72,7 @@ def api_run_state(run_id: str):
     verification = registrar.get_verification(run_id)
     if run["status"] == "running" and registrar.get_run_queue(run_id) is None:
         return {"ok": True, "run_id": run_id, "email": run["email"], "status": "interrupted",
+                "stage": run.get("stage") or "", "message": "任务已中断或服务已重启",
                 "verification": None, "result": {"email": run["email"],
                 "error": "任务已中断或服务已重启，请重新开始单次注册", "category": "interrupted"}}
     result = None
@@ -86,8 +87,12 @@ def api_run_state(run_id: str):
         result = {"email": run["email"], "error": run["error"] or "任务已结束",
                   "category": run["error_category"], "stage": run["stage"],
                   "registered": bool(registered)}
-    return {"ok": True, "run_id": run_id, "email": run["email"], "status": run["status"],
-            "verification": verification.snapshot() if verification else None, "result": result}
+    return {
+        "ok": True, "run_id": run_id, "email": run["email"], "status": run["status"],
+        "stage": run.get("stage") or "", "message": run.get("progress_message") or "",
+        "elapsed_seconds": round(max(0.0, time.time() - float(run.get("started_at") or time.time())), 1),
+        "verification": verification.snapshot() if verification else None, "result": result,
+    }
 
 
 @router.post("/api/runs/{run_id}/verification")

@@ -17,7 +17,7 @@ project_root="$(cd -- "$script_dir/../.." && pwd -P)"
 cd -- "$project_root"
 export PATH="${PATH}:/opt/homebrew/bin:/usr/local/bin:/Library/Frameworks/Python.framework/Versions/Current/bin"
 
-printf 'Muse Reg Tool — macOS 启动器\n\n'
+printf 'Muse Infinity — macOS 启动器\n\n'
 python_exec="$project_root/.venv/bin/python"
 
 if [ ! -x "$python_exec" ]; then

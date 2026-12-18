@@ -113,6 +113,8 @@ from backend.storage.runs import (
     list_failed_emails,
     count_failed_emails,
     failed_emails_summary,
+    update_run_progress,
+    delete_failed_runs,
 )
 
 

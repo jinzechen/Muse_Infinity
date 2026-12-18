@@ -15,8 +15,8 @@ router = APIRouter()
 
 
 @router.get("/api/logs")
-def api_logs(limit: int = Query(200, ge=1, le=500)):
-    return {"ok": True, "items": log_bus.snapshot(limit)}
+def api_logs(limit: int = Query(200, ge=1, le=500), after_id: int = Query(0, ge=0)):
+    return {"ok": True, "items": log_bus.snapshot(limit, after_id=after_id)}
 
 
 @router.get("/api/logs/stream")

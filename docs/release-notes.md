@@ -1,4 +1,4 @@
-# Muse Reg Tool 二创版发布说明
+# Muse Infinity 二创版发布说明
 
 本发布包在开源项目基础上二次创作，新增 Cloud Mail 自建邮箱、2FA 配置、实时运行日志、失败邮箱批量重试、Apple Design 风格移动端界面和 Android APK 客户端。以下示例均为通用占位内容，不包含任何个人账号、真实域名或密钥。
 
@@ -16,7 +16,7 @@
 ## 安装使用
 
 1. 下载 Release 中的 `app-release.apk` 安装到 Android 手机（需要允许安装未知来源应用）。
-2. 确保 Muse Reg Tool 后端服务已启动：
+2. 确保 Muse Infinity 后端服务已启动：
    ```bash
    python scripts/start_webui.py --host 0.0.0.0 --port 8766
    ```

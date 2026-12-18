@@ -152,3 +152,21 @@ def test_auto_configure_on_registration_success(tmp_path, monkeypatch):
     db.set_setting("totp_auto_configure", "0")
     outcomes.success(FakeResult("plain@example.test"))
     assert not db.get_registered("plain@example.test")["totp_secret"]
+
+
+def test_save_bound_two_factor_secret(tmp_path, monkeypatch):
+    db = _use_temp_db(tmp_path, monkeypatch)
+    from backend.webui.app import app
+
+    db.save_registered({"email": "bound@example.test", "status": "activated", "session_token": "s"})
+    db.set_setting("totp_worker_url", "https://totp.example.test")
+    client = TestClient(app)
+    res = client.post("/api/registered/bound@example.test/2fa/secret",
+                      json={"secret": "jbswy3dpehpk3pxp", "factor_id": "muse"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["bound"] is True and body["secret"] == "JBSWY3DPEHPK3PXP"
+    assert body["link"] == "https://totp.example.test/tok/JBSWY3DPEHPK3PXP"
+    row = db.get_registered("bound@example.test")
+    assert row["totp_factor_id"] == "muse"
+    assert client.post("/api/registered/bound@example.test/2fa/secret", json={"secret": "0000000000"}).status_code == 400

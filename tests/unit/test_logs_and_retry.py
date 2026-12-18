@@ -99,3 +99,32 @@ def test_retry_request_validation(tmp_path, monkeypatch):
     client = TestClient(app)
     assert client.post("/api/failed-emails/retry", json={"emails": []}).status_code == 422
     assert client.post("/api/failed-emails/retry", json={"emails": ["a@b.test"], "concurrency": 9}).status_code == 422
+
+
+def test_failed_email_delete_and_log_increment(tmp_path, monkeypatch):
+    from backend.webui import log_bus
+    from backend.webui.failed_retry import CONTROLLER
+    from backend.webui.app import app
+
+    db = _use_temp_db(tmp_path, monkeypatch)
+    db.create_run("r1", "failed@example.test", str(tmp_path / "r1.log"))
+    db.finish_run("r1", "failed", error="x", category="server_rejected", stage="completion", email="failed@example.test")
+    db.create_run("r2", "other@example.test", str(tmp_path / "r2.log"))
+    db.finish_run("r2", "failed", error="y", category="pre_send_network", stage="bootstrap", email="other@example.test")
+
+    client = TestClient(app)
+    res = client.post("/api/failed-emails/delete", json={"emails": ["failed@example.test"]})
+    assert res.status_code == 200 and res.json()["deleted"] >= 1
+    remaining = [item["email"] for item in client.get("/api/failed-emails").json()["items"]]
+    assert remaining == ["other@example.test"]
+    deleted_all = client.post("/api/failed-emails/delete", json={"all": True})
+    assert deleted_all.status_code == 200
+    assert client.get("/api/failed-emails").json()["total"] == 0
+    assert client.post("/api/failed-emails/delete", json={}).status_code == 400
+
+    log_bus.clear()
+    first = log_bus.publish("INFO", "test", "one")
+    second = log_bus.publish("INFO", "test", "two")
+    after = client.get(f"/api/logs?after_id={first['id']}").json()["items"]
+    assert [item["message"] for item in after] == ["two"]
+    assert all(item["id"] > first["id"] for item in after)

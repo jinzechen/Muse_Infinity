@@ -1,4 +1,4 @@
-"""Muse Reg Tool FastAPI 主服务（默认监听 127.0.0.1:8766）。"""
+"""Muse Infinity FastAPI 主服务（默认监听 127.0.0.1:8766）。"""
 from __future__ import annotations
 
 import asyncio
@@ -49,7 +49,7 @@ from backend.paths import FRONTEND_DIST  # noqa: E402
 
 STATIC_DIR = FRONTEND_DIST
 
-app = FastAPI(title="Muse Reg Tool", docs_url=None, redoc_url=None)
+app = FastAPI(title="Muse Infinity", docs_url=None, redoc_url=None)
 
 log_bus.attach_to_root_logger()
 
@@ -88,6 +88,8 @@ from backend.webui.schemas import (
     SaveTwoFactorConfigReq,
     ConfigureTwoFactorReq,
     RetryFailedReq,
+    DeleteFailedEmailsReq,
+    SaveBoundTwoFactorReq,
 )
 
 
@@ -169,6 +171,7 @@ from backend.webui.routes.registered import (
     api_check_live,
     api_redeem_registered,
     api_configure_two_factor,
+    api_save_bound_two_factor,
     api_registered_two_factor,
     api_registered_one,
     api_delete_registered,

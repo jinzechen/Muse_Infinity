@@ -23,7 +23,7 @@ const features = [
 
     <section class="about-hero">
       <div class="product-identity">
-        <img :src="APP_ICON" alt="Muse Reg Tool 标志" class="product-logo" />
+        <img :src="APP_ICON" alt="Muse Infinity 标志" class="product-logo" />
         <div>
           <div class="product-title">
             <h2>{{ APP_NAME }}</h2>

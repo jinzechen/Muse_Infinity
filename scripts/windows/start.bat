@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
-title 启动 Muse Reg Tool
+title 启动 Muse Infinity
 color 0B
 echo ========================================================
-echo        正在检查并启动 Muse Reg Tool，请稍候...
+echo        正在检查并启动 Muse Infinity，请稍候...
 echo ========================================================
 
 set "SCRIPT_DIR=%~dp0"

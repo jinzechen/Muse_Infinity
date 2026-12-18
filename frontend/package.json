@@ -1,9 +1,9 @@
 {
   "name": "muse-register-webui",
-  "version": "2.7.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Muse Reg Tool 邮箱、代理与账号管理工作台 (Vue3 + Element Plus)",
+  "description": "Muse Infinity 邮箱、代理与账号管理工作台 (Vue3 + Element Plus)",
   "scripts": {
     "dev": "vite",
     "test": "node --test ../tests/frontend/*.test.mjs",

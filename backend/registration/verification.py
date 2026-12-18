@@ -48,13 +48,41 @@ def _two_factor_verification(self, client, data) -> dict:
         if data.get("registration_state") != "two_factor_required":
             return data
         self._phase("two_factor", "账号要求二次认证，等待选择认证方式")
-        if self.request_verification is None:
-            raise MuseFlowError("账号需要二次认证，请在单次注册页面手动验证",
-                                stage="two_factor", category="two_factor_required")
         methods = parse_two_factor_methods(data)
         if not methods:
             raise MuseFlowError("服务端未提供可输入验证码的二次认证方式，请在原站完成验证",
                                 stage="two_factor", category="two_factor_unsupported")
+
+        # 若账号已有 TOTP 密钥，优先用 Cloudflare Worker 自动取码完成 TOTP 挑战。
+        totp_method = next((m for m in methods if m["method_type"] == "TOTP"), None)
+        if totp_method is not None and self.totp_secret and self.fetch_totp_code is not None:
+            self._phase("two_factor", "检测到 TOTP 二次认证，正在通过 Cloudflare Worker 自动取码")
+            confirmed = False
+            for auto_attempt in range(3):
+                try:
+                    code = str(self.fetch_totp_code(self.totp_secret) or "").strip()
+                    if not code:
+                        raise RuntimeError("TOTP Worker 未返回验证码")
+                    data = client.confirm_two_factor(totp_method["method_id"], code)
+                    confirmed = True
+                    break
+                except MuseAuthError as exc:
+                    if exc.error_type != "invalidCode":
+                        raise
+                    time.sleep(2)
+                except Exception as exc:
+                    self._phase("two_factor", f"TOTP 自动取码失败，准备回退：{str(exc)[:100]}")
+                    break
+            if confirmed:
+                self._phase("two_factor", "TOTP 二次认证已通过")
+                continue
+            if self.request_verification is None:
+                raise MuseFlowError("TOTP 自动验证失败，且没有人工验证通道",
+                                    stage="two_factor", category="two_factor_required")
+
+        if self.request_verification is None:
+            raise MuseFlowError("账号需要二次认证，请在单次注册页面手动验证",
+                                stage="two_factor", category="two_factor_required")
         deadline = time.monotonic() + self.manual_timeout
         if len(methods) == 1:
             method = methods[0]

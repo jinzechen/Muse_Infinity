@@ -77,7 +77,7 @@ def init_db():
 
     # 增量列迁移（兼容存量空库或旧库）
     run_cols = {r[1] for r in con.execute("PRAGMA table_info(runs)").fetchall()}
-    for col in ("error_category", "stage"):
+    for col in ("error_category", "stage", "progress_message"):
         if col not in run_cols:
             con.execute(f"ALTER TABLE runs ADD COLUMN {col} TEXT")
             con.commit()

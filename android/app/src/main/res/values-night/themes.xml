@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.MuseRegTool" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.MuseInfinity" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/app_surface</item>
         <item name="android:statusBarColor">@color/app_surface</item>
         <item name="android:navigationBarColor">@color/app_surface</item>

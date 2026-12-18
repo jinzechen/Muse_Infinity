@@ -5,7 +5,7 @@ import { ElMessage } from 'element-plus'
 import { useConfirm } from '@/composables/useConfirm'
 import { fmtTime } from '@/api/request'
 import {
-  listFailedEmails, startFailedRetry, getFailedRetryStatus, stopFailedRetry,
+  listFailedEmails, startFailedRetry, getFailedRetryStatus, stopFailedRetry, deleteFailedEmails,
 } from '@/api/failed'
 import { useFormStore, proxyText } from '@/stores/form'
 import { useProxyStore } from '@/stores/proxy'
@@ -128,6 +128,27 @@ async function startRetry() {
   }
 }
 
+async function deleteSelected() {
+  if (!selected.value.length) { ElMessage.warning('请先勾选要删除的失败邮箱'); return }
+  if (!(await confirm(`删除选中的 ${selected.value.length} 个失败邮箱记录？删除后将从失败列表消失。`))) return
+  try {
+    const res = await deleteFailedEmails({ emails: [...selected.value] })
+    ElMessage.success(`已删除 ${res.deleted || 0} 条失败记录`)
+    selected.value = []
+    await load()
+  } catch (e) { ElMessage.error(e.message) }
+}
+
+async function deleteAll() {
+  if (!(await confirm('清空全部失败邮箱记录？此操作不可恢复。'))) return
+  try {
+    const res = await deleteFailedEmails({ all: true })
+    ElMessage.success(`已清空 ${res.deleted || 0} 条失败记录`)
+    selected.value = []
+    await load()
+  } catch (e) { ElMessage.error(e.message) }
+}
+
 async function stopRetry() {
   try {
     const res = await stopFailedRetry()
@@ -206,6 +227,8 @@ onUnmounted(() => stopPolling())
           <el-icon><VideoPlay /></el-icon>批量重新执行 ({{ selected.length }})
         </el-button>
         <el-button type="danger" plain :disabled="!running" @click="stopRetry">停止重试</el-button>
+        <el-button type="danger" plain :disabled="!selected.length || running" @click="deleteSelected">删除选中 ({{ selected.length }})</el-button>
+        <el-button type="danger" plain :disabled="running" @click="deleteAll">清空失败记录</el-button>
         <span v-if="running" class="hint">正在重试：成功 {{ retry.counts?.success || 0 }} / 处理中 {{ (retry.counts?.running || 0) + (retry.counts?.retrying || 0) }} / 停止 {{ retry.counts?.stopped || 0 }}</span>
       </div>
     </el-card>

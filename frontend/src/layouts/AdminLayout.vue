@@ -25,7 +25,7 @@ const isMobile = ref(window.matchMedia('(max-width: 899px)').matches)
 const mobileMenuOpen = ref(false)
 const content = ref(null)
 const crumb = computed(() => [route.meta.group, route.meta.title].filter(Boolean))
-const pageTitle = computed(() => route.meta.title || 'Muse Reg Tool')
+const pageTitle = computed(() => route.meta.title || 'Muse Infinity')
 const showRegionTip = computed(() => ['/register', '/auto', '/proxy'].includes(route.path))
 
 const menuOptions = computed(() =>

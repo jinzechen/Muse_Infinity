@@ -10,7 +10,7 @@ def test_openapi_contract_matches_approved_baseline():
 
     expected = json.loads((Path(__file__).parents[1] / "contracts" / "openapi.json").read_text())
     assert app.openapi() == expected
-    assert sum(len(methods) for path, methods in expected["paths"].items() if path.startswith("/api/")) == 52
+    assert sum(len(methods) for path, methods in expected["paths"].items() if path.startswith("/api/")) == 54
 
 
 @pytest.mark.parametrize("format_id,expected", [

@@ -98,6 +98,8 @@ class MuseFlow:
         claim_pool_code: Optional[Callable[[], Optional[str]]] = None,
         finish_pool_code: Optional[Callable[[str, bool, str], None]] = None,
         on_own_code: Optional[Callable[[str, str], None]] = None,
+        totp_secret: str = "",
+        fetch_totp_code: Optional[Callable[[str], str]] = None,
     ):
         self.proxy = (proxy or "").strip() or None
         self.impersonate = (impersonate or "chrome142").strip()
@@ -120,6 +122,8 @@ class MuseFlow:
         self.claim_pool_code = claim_pool_code
         self.finish_pool_code = finish_pool_code
         self.on_own_code = on_own_code
+        self.totp_secret = (totp_secret or "").strip()
+        self.fetch_totp_code = fetch_totp_code
 
         self.result = MuseRegisterResult(
             first_name=self.first_name,
