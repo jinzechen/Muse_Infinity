@@ -113,12 +113,12 @@
 - 其余功能与原项目一致
 
 
-### 内置 TOTP 接口（方案二）
+### 2FA 配置（使用你已部署的 Cloudflare TOTP Worker）
 
-`GET /tok/<BASE32_SECRET>`（或 `/api/totp/<BASE32_SECRET>`）直接返回当前 6 位码：
+验证码由 Cloudflare 上的 TOTP Worker 生成（例如你已搭建的 `https://2fa.jinzechen.fun/tok/<BASE32_SECRET>`），本工具不在本地计算 TOTP：
 
-```json
-{"code":"572809","remaining":20,"period":30,"digits":6}
-```
-
-可选 `?digits=6&period=30`。纯标准库 RFC 6238 实现，不依赖第三方站（2fa.live 之类）。
+- 侧栏「配置 → 2FA 配置」（`/#/settings/2fa`）填写 TOTP Worker 地址（默认 `https://2fa.jinzechen.fun`），可点击「测试 Worker」检查连通性。
+- 打开「自动配置 2FA」开关并保存后，新注册成功的账号会自动生成并保存本地 TOTP 密钥，不需要再手动点按钮。
+- 「注册结果」页新增「已配置 2FA」列与统计数量；每行未配置账号显示「配置 2FA」按钮，已配置账号显示「查看 2FA」，弹窗内可复制 2FA 链接（`<Worker 地址>/tok/<密钥>`）、TOTP 密钥与 otpauth 链接，并支持确认后重新生成密钥。
+- 说明：muse 暂未开放给账号绑定 TOTP 的公开接口，此配置是在本工具内生成并保存密钥及 Worker 验证码链接，不会修改 muse 服务端账号设置；链接包含密钥，请只发给账号本人。
+- 如需调整 Worker 地址，直接在同一页面修改并保存即可；本版本已移除之前的本地 `/tok` 接口。

@@ -8,3 +8,6 @@ export const listExportFormats = () => http.get('/api/registered/export/formats'
 export const exportRegistered = (payload) => http.post('/api/registered/export', payload)
 export const checkLive = (payload) => http.post('/api/registered/check_live', payload)
 export const redeemRegistered = (payload) => http.post('/api/registered/redeem', payload)
+export const configureTwoFactor = (payload) => http.post('/api/registered/2fa', payload)
+export const getRegisteredTwoFactor = (email) =>
+  http.get(`/api/registered/${encodeURIComponent(email)}/2fa`)

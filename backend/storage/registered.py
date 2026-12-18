@@ -76,6 +76,20 @@ def save_registered(d: dict) -> None:
         )
 
 
+def set_registered_two_factor(email: str, secret: str, factor_id: str = "local") -> bool:
+    """保存账号的本地 TOTP 密钥（不清除其他凭证）；账号不存在返回 False。"""
+    email = (email or "").strip().lower()
+    if not email:
+        return False
+    with _lock, _transaction():
+        con = _conn()
+        rc = con.execute(
+            "UPDATE registered SET totp_secret=?, totp_factor_id=? WHERE email=?",
+            ((secret or "").strip(), (factor_id or "").strip() or "local", email),
+        )
+        return rc.rowcount > 0
+
+
 def update_live_check(email: str, live_info: dict, own_code: str = "") -> None:
     email = (email or "").strip().lower()
     if not email:
@@ -168,12 +182,16 @@ def registered_stats() -> dict:
     own_codes = con.execute(
         "SELECT COUNT(*) FROM registered WHERE length(coalesce(own_code, '')) > 0"
     ).fetchone()[0]
+    two_factor = con.execute(
+        "SELECT COUNT(*) FROM registered WHERE length(coalesce(totp_secret, '')) > 0"
+    ).fetchone()[0]
     return {
         "total": total,
         "redeemed": redeemed,
         "activated": activated,
         "waitlist": waitlist,
         "own_codes": own_codes,
+        "two_factor": two_factor,
     }
 
 
@@ -183,6 +201,7 @@ def list_registered(limit: int = 20, offset: int = 0, filter_rt: str = "all") ->
     cur = con.execute(
         f"SELECT email, account_id, status, stage, own_code, used_invite_code, ip, "
         f"device_id, length(access_token) AS at_len, length(session_token) AS st_len, "
+        f"(CASE WHEN length(coalesce(totp_secret, '')) > 0 THEN 1 ELSE 0 END) AS has_2fa, "
         f"extra_json, created_at FROM registered "
         f"{where} ORDER BY created_at DESC LIMIT ? OFFSET ?",
         (limit, offset),

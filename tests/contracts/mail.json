@@ -36,6 +36,49 @@
       ]
     },
     {
+      "kind": "cloud_mail",
+      "display_name": "Cloud Mail（自建邮箱）",
+      "pooled": false,
+      "ephemeral": true,
+      "line_segments": 0,
+      "import_hint": "",
+      "import_placeholder": "",
+      "config_fields": [
+        {
+          "key": "cm_url",
+          "label": "Cloud Mail 站点地址",
+          "type": "text",
+          "required": true,
+          "placeholder": "https://mail.example.com",
+          "help": "Cloud Mail 站点根地址（不带末尾斜杠；会��动拼 /api）"
+        },
+        {
+          "key": "cm_admin_email",
+          "label": "管理员邮箱",
+          "type": "text",
+          "required": true,
+          "placeholder": "admin@example.com",
+          "help": "Cloud Mail 的 admin 管理员邮箱"
+        },
+        {
+          "key": "cm_admin_password",
+          "label": "管理员密码",
+          "type": "password",
+          "required": true,
+          "placeholder": "",
+          "help": "Cloud Mail 的 admin 管理员密码"
+        },
+        {
+          "key": "cm_domain",
+          "label": "收件域名",
+          "type": "text",
+          "required": true,
+          "placeholder": "example.com",
+          "help": "Cloud Mail 已配置 catch-all 的收件域名"
+        }
+      ]
+    },
+    {
       "kind": "icloud_relay",
       "display_name": "iCloud 中转 / OTP 链接池",
       "pooled": true,

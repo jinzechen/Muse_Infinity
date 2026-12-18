@@ -1023,6 +1023,80 @@
         }
       }
     },
+    "/api/registered/2fa": {
+      "post": {
+        "summary": "Api Configure Two Factor",
+        "description": "为注册账号生成/复用本地 TOTP 密钥并返回 Cloudflare TOTP Worker 链接。",
+        "operationId": "api_configure_two_factor_api_registered_2fa_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureTwoFactorReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registered/{email}/2fa": {
+      "get": {
+        "summary": "Api Registered Two Factor",
+        "operationId": "api_registered_two_factor_api_registered__email__2fa_get",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Email"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registered/{email}": {
       "get": {
         "summary": "Api Registered One",
@@ -1223,6 +1297,72 @@
       "post": {
         "summary": "Api Test Mail",
         "operationId": "api_test_mail_api_settings_mail_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/2fa": {
+      "get": {
+        "summary": "Api Get Two Factor Config",
+        "operationId": "api_get_two_factor_config_api_settings_2fa_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Api Save Two Factor Config",
+        "operationId": "api_save_two_factor_config_api_settings_2fa_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTwoFactorConfigReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/2fa/test": {
+      "post": {
+        "summary": "Api Test Two Factor",
+        "operationId": "api_test_two_factor_api_settings_2fa_test_post",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1568,6 +1708,29 @@
         ],
         "title": "CheckLiveReq"
       },
+      "ConfigureTwoFactorReq": {
+        "properties": {
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Emails"
+          },
+          "regenerate": {
+            "type": "boolean",
+            "title": "Regenerate",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "emails"
+        ],
+        "title": "ConfigureTwoFactorReq"
+      },
       "ExportRegisteredReq": {
         "properties": {
           "format": {
@@ -1897,6 +2060,35 @@
         "additionalProperties": true,
         "type": "object",
         "title": "SaveMailConfigReq"
+      },
+      "SaveTwoFactorConfigReq": {
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "auto_configure": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Configure"
+          }
+        },
+        "type": "object",
+        "title": "SaveTwoFactorConfigReq"
       },
       "SyncLocalIcloudReq": {
         "properties": {

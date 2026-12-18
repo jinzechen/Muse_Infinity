@@ -72,6 +72,8 @@ from backend.webui.schemas import (
     BulkDeleteRegisteredReq,
     ExportRegisteredReq,
     SaveMailConfigReq,
+    SaveTwoFactorConfigReq,
+    ConfigureTwoFactorReq,
 )
 
 
@@ -152,6 +154,8 @@ from backend.webui.routes.registered import (
     api_export_registered,
     api_check_live,
     api_redeem_registered,
+    api_configure_two_factor,
+    api_registered_two_factor,
     api_registered_one,
     api_delete_registered,
     api_bulk_delete_registered,
@@ -168,6 +172,9 @@ from backend.webui.routes.settings import (
     api_get_mail_config,
     api_save_mail_config,
     api_test_mail,
+    api_get_two_factor_config,
+    api_save_two_factor_config,
+    api_test_two_factor,
     router as _settings_router,
 )
 app.include_router(_settings_router)
@@ -186,17 +193,6 @@ from backend.webui.routes.auto import (
     router as _auto_router,
 )
 app.include_router(_auto_router)
-
-
-# ════════════════════════ 内置 TOTP（2FA）计算 ════════════════════════
-
-
-from backend.webui.routes.totp import (
-    api_tok,
-    api_totp,
-    router as _totp_router,
-)
-app.include_router(_totp_router)
 
 
 # ════════════════════════ 静态资源 ════════════════════════

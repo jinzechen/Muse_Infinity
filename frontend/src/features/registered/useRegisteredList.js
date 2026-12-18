@@ -8,7 +8,7 @@ export const REGISTERED_PAGE_SIZE = 20
 export function useRegisteredList({ dataVersion, confirm, statsStore }) {
   const rows = ref([])
   const total = ref(0)
-  const summary = ref({ total: 0, redeemed: 0, activated: 0, waitlist: 0, own_codes: 0 })
+  const summary = ref({ total: 0, redeemed: 0, activated: 0, waitlist: 0, own_codes: 0, two_factor: 0 })
   const page = ref(1)
   const filter = ref('all')
   const selected = ref([])

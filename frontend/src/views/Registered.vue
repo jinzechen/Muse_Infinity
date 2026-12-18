@@ -10,10 +10,12 @@ import StatusDot from '@/components/StatusDot.vue'
 import CredentialDialog from '@/components/registered/CredentialDialog.vue'
 import ExportDialog from '@/components/registered/ExportDialog.vue'
 import RedeemDialog from '@/components/registered/RedeemDialog.vue'
+import TwoFactorDialog from '@/components/registered/TwoFactorDialog.vue'
 import { useCredentials } from '@/composables/useCredentials'
 import { useLiveCheck } from '@/features/registered/useLiveCheck'
 import { useRedemption } from '@/features/registered/useRedemption'
 import { useExport } from '@/features/registered/useExport'
+import { useTwoFactor } from '@/features/registered/useTwoFactor'
 import { REGISTERED_PAGE_SIZE as PAGE_SIZE, useRegisteredList } from '@/features/registered/useRegisteredList'
 import ProxySelect from '@/components/ProxySelect.vue'
 
@@ -61,6 +63,10 @@ const {
   visible: credVisible, email: credEmail, data: credData,
   view: viewCred, copyField: copyCell,
 } = useCredentials()
+const {
+  visible: twoFactorVisible, busyEmail: twoFactorBusy, data: twoFactorData,
+  open: openTwoFactor, copy: copyTwoFactor, regenerate: regenerateTwoFactor,
+} = useTwoFactor({ statsStore, confirm, load })
 
 function openRedeemOne(row) { openRedeem([row.email]) }
 function openRedeemSelected() { openRedeem(selected.value.map(row => row.email)) }
@@ -78,6 +84,7 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
             <el-tag size="small" type="primary" effect="plain">已激活 {{ summary.activated }}</el-tag>
             <el-tag size="small" type="warning" effect="plain">地区受限 {{ summary.waitlist }}</el-tag>
             <el-tag size="small" type="info" effect="plain">自有码 {{ summary.own_codes }}</el-tag>
+            <el-tag size="small" type="warning" effect="plain">已配置 2FA {{ summary.two_factor || 0 }}</el-tag>
           </el-space>
         </div>
       </template>
@@ -161,6 +168,12 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
             <span v-else class="hint">—</span>
           </template>
         </el-table-column>
+        <el-table-column label="已配置 2FA" width="105" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.has_2fa" size="small" type="success" effect="plain">已配置</el-tag>
+            <span v-else class="hint">未配置</span>
+          </template>
+        </el-table-column>
         <el-table-column label="Hatch测活" width="125">
           <template #default="{ row }">
             <StatusDot
@@ -194,9 +207,13 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
         <el-table-column label="时间" width="155">
           <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="190" fixed="right">
+        <el-table-column label="操作" width="270" fixed="right">
           <template #default="{ row }">
             <el-button size="small" text @click="viewCred(row.email)">查看凭证</el-button>
+            <el-button
+              size="small" text type="warning" :loading="twoFactorBusy === row.email"
+              @click="openTwoFactor(row)"
+            >{{ row.has_2fa ? '查看 2FA' : '配置 2FA' }}</el-button>
             <el-button
               v-if="row.status !== 'redeemed' && row.st_len > 0"
               size="small" text type="success" @click="openRedeemOne(row)"
@@ -222,6 +239,10 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
         :deleting="deletingExported" @download="downloadExport" @download-and-delete="downloadAndDelete"
       />
       <CredentialDialog v-model:visible="credVisible" :email="credEmail" :data="credData" />
+      <TwoFactorDialog
+        v-model:visible="twoFactorVisible" :data="twoFactorData"
+        @copy="copyTwoFactor" @regenerate="regenerateTwoFactor"
+      />
       <RedeemDialog
         v-model:visible="redeemVisible" v-model:mode="redeemMode" v-model:code="redeemCode"
         v-model:auto-pool="redeemAutoPool" :emails="redeemEmails"

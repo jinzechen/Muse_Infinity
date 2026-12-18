@@ -135,3 +135,13 @@ class ExportRegisteredReq(BaseModel):
 class SaveMailConfigReq(BaseModel):
     model_config = {"extra": "allow"}
     mail_source: Optional[str] = None
+
+
+class SaveTwoFactorConfigReq(BaseModel):
+    base_url: Optional[str] = Field(None, max_length=512)
+    auto_configure: Optional[bool] = None
+
+
+class ConfigureTwoFactorReq(BaseModel):
+    emails: list[str] = Field(..., min_length=1, max_length=500)
+    regenerate: bool = False

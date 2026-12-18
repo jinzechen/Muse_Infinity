@@ -86,6 +86,7 @@ from backend.storage.invites import (
 from backend.storage.registered import (
     _DIRECT_REG_COLS,
     save_registered,
+    set_registered_two_factor,
     update_live_check,
     update_redemption,
     _registered_where,

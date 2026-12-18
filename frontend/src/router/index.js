@@ -66,6 +66,12 @@ const routes = [
     meta: { title: '邮箱配置', icon: 'Message', group: '配置' },
   },
   {
+    path: '/settings/2fa',
+    name: 'twofactor',
+    component: () => import('@/views/TwoFactorConfig.vue'),
+    meta: { title: '2FA 配置', icon: 'Key', group: '配置' },
+  },
+  {
     path: '/help',
     name: 'help',
     component: () => import('@/views/Help.vue'),

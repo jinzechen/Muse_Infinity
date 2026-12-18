@@ -1,15 +1,43 @@
 """注册执行结果的持久化与终态事件；保留成功和失败各自的写入顺序。"""
 import traceback
 
+from backend.core.totp import generate_secret
+
+_TRUTHY = {"1", "true", "yes", "on"}
+
 
 class RegistrationOutcomes:
     def __init__(self, run_id, email, *, pooled, db, emit_status, log):
         self.run_id, self.email = run_id, email
         self.pooled, self.db, self.emit_status, self.log = pooled, db, emit_status, log
 
+    def _apply_auto_two_factor(self, data):
+        """开启「自动配置 2FA」时，为新注册账号生成并保存本地 TOTP 密钥。"""
+        db = self.db
+        try:
+            enabled = str(db.get_setting("totp_auto_configure", "0")).strip().lower() in _TRUTHY
+        except Exception:
+            enabled = False
+        if not enabled or data.get("totp_secret"):
+            return
+        email = data.get("email") or ""
+        existing = ""
+        try:
+            cred = db.get_registered(email) if hasattr(db, "get_registered") else None
+            if isinstance(cred, dict):
+                existing = str(cred.get("totp_secret") or "").strip()
+        except Exception:
+            existing = ""
+        if existing:
+            data["totp_secret"] = existing
+            return
+        data["totp_secret"] = generate_secret()
+        self.log.info(f"[register] 已自动配置 2FA（已生成并保存 TOTP 密钥）: {email}")
+
     def success(self, result):
         db, log, email, run_id = self.db, self.log, self.email, self.run_id
         data = result.to_db_dict()
+        self._apply_auto_two_factor(data)
         db.save_registered(data)
         if self.pooled:
             db.mark_done(email)
@@ -37,6 +65,7 @@ class RegistrationOutcomes:
         real_email = flow.result.email if flow and flow.result.email else email
         if error.registered and flow is not None:
             data = flow.result.to_db_dict()
+            self._apply_auto_two_factor(data)
             db.save_registered(data)
             if self.pooled:
                 db.mark_done(email)

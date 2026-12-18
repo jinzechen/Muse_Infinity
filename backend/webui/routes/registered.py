@@ -6,8 +6,11 @@ import time
 from fastapi import HTTPException, Query
 from backend.registration.flow import check_account_live, redeem_registered_account
 from backend.webui import db, export_formats
-from backend.webui.schemas import CheckLiveReq, RedeemAccountReq, BulkDeleteRegisteredReq, ExportRegisteredReq
+from backend.webui.schemas import (
+    BulkDeleteRegisteredReq, CheckLiveReq, ConfigureTwoFactorReq, ExportRegisteredReq, RedeemAccountReq,
+)
 from backend.webui.services import registered as service
+from backend.webui.services import two_factor as two_factor_service
 import logging
 logger = logging.getLogger("webui")
 
@@ -71,6 +74,26 @@ def api_redeem_registered(req: RedeemAccountReq):
 
     return service.redeem(req, mode=mode, fixed_code=fixed_code, db=db,
                           redeem_registered_account=redeem_registered_account)
+
+
+@router.post("/api/registered/2fa")
+def api_configure_two_factor(req: ConfigureTwoFactorReq):
+    """为注册账号生成/复用本地 TOTP 密钥并返回 Cloudflare TOTP Worker 链接。"""
+    if not req.emails:
+        raise HTTPException(400, "emails 不能为空")
+    try:
+        return two_factor_service.configure_accounts(db, req.emails, regenerate=req.regenerate)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/api/registered/{email}/2fa")
+def api_registered_two_factor(email: str):
+    try:
+        payload = two_factor_service.account_two_factor(db, email)
+    except LookupError:
+        raise HTTPException(404, "not found")
+    return {"ok": True, **payload}
 
 
 @router.get("/api/registered/{email}")

@@ -5,7 +5,8 @@ from fastapi import APIRouter
 from fastapi import HTTPException
 from backend.mail.providers import MailProviderError, create_mail_provider, get_provider_class, list_pooled_providers, list_providers
 from backend.webui import db
-from backend.webui.schemas import SaveMailConfigReq
+from backend.webui.schemas import SaveMailConfigReq, SaveTwoFactorConfigReq
+from backend.webui.services import two_factor as two_factor_service
 
 router = APIRouter()
 
@@ -59,3 +60,36 @@ def api_test_mail():
     if not result.get("ok"):
         raise HTTPException(500, result.get("message") or "连接失败")
     return {"ok": True, "message": result.get("message", "连接成功")}
+
+
+@router.get("/api/settings/2fa")
+def api_get_two_factor_config():
+    config = two_factor_service.get_two_factor_config(db)
+    return {
+        "ok": True,
+        "config": config,
+        "default_base_url": two_factor_service.DEFAULT_WORKER_URL,
+        "link_template": two_factor_service.link_template(config["base_url"]),
+    }
+
+
+@router.post("/api/settings/2fa")
+def api_save_two_factor_config(req: SaveTwoFactorConfigReq):
+    try:
+        config = two_factor_service.save_two_factor_config(db, req.model_dump(exclude_none=True))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {
+        "ok": True,
+        "config": config,
+        "link_template": two_factor_service.link_template(config["base_url"]),
+    }
+
+
+@router.post("/api/settings/2fa/test")
+def api_test_two_factor():
+    try:
+        result = two_factor_service.test_two_factor(db)
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(500, f"测试失败: {e}")
+    return {"ok": True, "message": result.get("message", "连接正常"), "base_url": result.get("base_url", "")}
