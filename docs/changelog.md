@@ -5,7 +5,7 @@
 ## 1.0.0（Muse Infinity 整合版，2026-12-19）
 
 - 项目更名为 **Muse Infinity**，迁移到新仓库 `jinzechen/Muse_Infinity`；包名改为 `com.muse.infinity`，应用名与网页控制台品牌同步更新；新图标采用蓝底白线 ∞ 无限环（Muse 蓝白配色 + Infinite 元素）。
-- 安卓端重构为四大板块：**会话 / 账号 / 注册机 / 设置**；会话页用 Kotlin AndroidView + WebView 加载真实 muse.ai 页面（注入账号 hatch_sess Cookie，独立用于人工验证码/2FA/诊断）；账号页支持一键配置未配置 2FA、打开会话、查看凭证、删除；注册机内含概览/注册/数据/日志二级页签；设置包含服务地址、2FA、邮箱配置、帮助与教程、关于。
+- 安卓端以 **Kongbai333/muse-android**（MIT）为基底整合：保留会话 / 账号 / 工作室 / 代理 / 加密账号包与 WebView 网页适配脚本（`muse-observer.js`、`muse-studio.js`、`page-viewport.js` 及 checks）；在侧栏「会话 / 账号」旁新增「注册机」入口，打开 Kotlin + Jetpack Compose + OkHttp 的 `RegistrarActivity`（注册机：概览/注册/数据/日志；设置：服务地址/2FA/邮箱配置/帮助/关于）；包名 `com.muse.infinity`、∞ 蓝底白线图标。
 - 后端新增：失败邮箱一键删除/清空（`POST /api/failed-emails/delete`）、日志增量查询 `GET /api/logs?after_id=`、运行中阶段进度（真实邮箱/阶段/消息/耗时）写入与查询、TOTP 二次认证挑战在账号已有密钥时自动通过 Cloudflare Worker 取码提交（失败回退人工）、保存 WebView 真实绑定拿到的密钥接口 `POST /api/registered/{email}/2fa/secret`。
 - 安卓端日志修复：SSE 之外增加 `/api/logs?after_id=` 轮询兜底并按 id 合并；失败邮箱页新增删除选中/清空失败记录按钮。
 - 文档与发布说明全部脱敏（通用占位示例），不含个人账号或真实域名；测试：Python 198 项、Node 29 项通过。

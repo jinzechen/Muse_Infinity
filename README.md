@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](requirements/runtime.txt)
 [![许可证](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE)
 
-**Muse Infinity** 是整合型 Muse.ai 工作台：纯 Kotlin + Jetpack Compose 原生安卓客户端（会话/账号/注册机/设置）+ Python 纯 HTTP 注册机后端（FastAPI + SQLite + Config 协议引擎）+ WebView 真实网页会话/诊断 + 自建 Cloudflare TOTP Worker。
+**Muse Infinity** 是整合型 Muse.ai 工作台：以 Kongbai333/muse-android 为安卓基底（会话/账号/工作室/网页适配 + 新增 Kotlin Compose 注册机模块）+ Python 纯 HTTP 注册机后端（FastAPI + SQLite + 协议引擎）+ 自建 Cloudflare TOTP Worker。
 
 > 本仓库为全新整合项目，独立维护；保留上游 `gujiangjiang/muse-reg-tool`、`kakawaa/muse-JP-Reg`、`snowfishgo/muse-protocol` 与 `Kongbai333/muse-android` 的设计参考与许可证声明（AGPL-3.0 / MIT 等，详见 LICENSE、NOTICE 与文档致谢）。
 
@@ -128,5 +128,5 @@
 - 如需调整 Worker 地址，直接在同一页面修改并保存即可；本版本已移除之前的本地 `/tok` 接口。
 - **实时运行日志**：任意页面右下角悬浮按钮打开实时窗口，查看后端每一步动作、阶段、接口状态与错误。
 - **失败邮箱批量重试**：「失败邮箱」页勾选/全选失败邮箱，设置重试间隔、最大次数（0=直到成功）、并发和代理后批量重新执行，可随时停止。
-- **Android APK（纯 Kotlin + 环境指纹构建）**：`android/` 为纯 Kotlin + Jetpack Compose（Material3）+ OkHttp 原生客户端工程（不使用 WebView），参考 Maple_Code 的「环境指纹读取配置 → 发布构建」：默认服务地址、更新清单、签名材料从环境变量或本地忽略文件 `muse.local.properties` 读取，非敏感配置生成 12 位环境指纹写入 BuildConfig 并在设置/错误页显示；不写任何证书或密码进仓库。默认连接 `http://127.0.0.1:8766/`，可在「设置」中修改服务地址。GitHub Actions 工作流 `.github/workflows/android.yml` 自动校验并构建 Debug/Release APK，推送 `v*` 标签时自动生成 `update.json` 并创建正式 Release；详见 [android/README.md](android/README.md)。APK 是控制台客户端，Python 注册后端需在电脑或运行环境中启动。
+- **Android APK（Kongbai333/muse-android 基底 + Kotlin Compose 注册机模块）**：`android/` 保留 Kongbai333/muse-android（MIT）的会话/账号/工作室/网页适配与加密账号包能力；新增 `com.muse.infinity.registrar`（Kotlin + Jetpack Compose + OkHttp）注册机板块，在侧栏「会话 / 账号」旁进入。参考 Maple_Code 的「环境指纹读取配置 → 发布构建」：默认服务地址、更新清单、签名材料从环境变量或本地忽略文件 `muse.local.properties` 读取，非敏感配置生成 12 位环境指纹写入 BuildConfig 并在设置/错误页显示；不写任何证书或密码进仓库。默认连接 `http://127.0.0.1:8766/`，可在注册机「设置」中修改服务地址。GitHub Actions 工作流 `.github/workflows/android.yml` 自动校验并构建 Debug/Release APK，推送 `v*` 标签时自动生成 `update.json` 并创建正式 Release；详见 [android/README.md](android/README.md)。APK 是控制台客户端，Python 注册后端需在电脑或运行环境中启动。
 - **规则提示**：Muse 官方新号规则已调整，旧的「邀请 30 人增加 token」奖励已取消，邀请码默认按 1 次可用计算，请以官方当前规则与返回结果为准。
