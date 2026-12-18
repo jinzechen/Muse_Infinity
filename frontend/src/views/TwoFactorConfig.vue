@@ -8,11 +8,11 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const baseUrl = ref('https://2fa.jinzechen.fun')
+const baseUrl = ref('')
 const autoConfigure = ref(false)
 const saved = ref({ base_url: '', auto_configure: false })
 const linkTemplate = ref('')
-const defaultBaseUrl = ref('https://2fa.jinzechen.fun')
+const defaultBaseUrl = ref('')
 const loading = ref(true)
 const saving = ref(false)
 const testing = ref(false)
@@ -105,11 +105,11 @@ load()
         <el-form-item label="Cloudflare TOTP Worker 地址">
           <el-input
             v-model="baseUrl"
-            placeholder="https://2fa.jinzechen.fun"
+            placeholder="https://totp.example.com"
             clearable
           />
           <div class="hint" style="margin-top: 4px">
-            例如 <code>https://2fa.jinzechen.fun</code>（你已在 CF 搭建好的 Worker）。生成格式：<code>{{ preview }}</code>
+            填写你在 Cloudflare 部署好的 TOTP Worker 根地址，例如 <code>https://totp.example.com</code>。生成格式：<code>{{ preview }}</code>
           </div>
         </el-form-item>
 

@@ -28,7 +28,7 @@ from backend.mail.providers import (  # noqa: E402
 )
 
 from .streams import HEARTBEAT, SSE_HEADERS, queue_messages
-from . import db, export_formats, registrar  # noqa: E402
+from . import db, export_formats, log_bus, registrar  # noqa: E402
 from .auto_loop import CONTROLLER as AUTO_LOOP  # noqa: E402
 
 try:
@@ -50,6 +50,19 @@ from backend.paths import FRONTEND_DIST  # noqa: E402
 STATIC_DIR = FRONTEND_DIST
 
 app = FastAPI(title="Muse Reg Tool", docs_url=None, redoc_url=None)
+
+log_bus.attach_to_root_logger()
+
+
+@app.middleware("http")
+async def _log_mutating_actions(request: Request, call_next):
+    response = await call_next(request)
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        path = request.url.path
+        if path.startswith("/api/") and not path.startswith("/api/logs"):
+            level = "INFO" if response.status_code < 400 else "WARNING"
+            log_bus.publish(level, "api", f"{request.method} {path} -> {response.status_code}")
+    return response
 
 
 # ════════════════════════ 请求模型 ════════════════════════
@@ -74,6 +87,7 @@ from backend.webui.schemas import (
     SaveMailConfigReq,
     SaveTwoFactorConfigReq,
     ConfigureTwoFactorReq,
+    RetryFailedReq,
 )
 
 
@@ -193,6 +207,26 @@ from backend.webui.routes.auto import (
     router as _auto_router,
 )
 app.include_router(_auto_router)
+
+
+# ════════════════════════ 全局运行日志与失败邮箱重试 ════════════════════════
+
+
+from backend.webui.routes.logs import (
+    api_logs,
+    api_logs_stream,
+    router as _logs_router,
+)
+app.include_router(_logs_router)
+
+from backend.webui.routes.failed import (
+    api_failed_emails,
+    api_retry_failed_emails,
+    api_retry_status,
+    api_retry_stop,
+    router as _failed_router,
+)
+app.include_router(_failed_router)
 
 
 # ════════════════════════ 静态资源 ════════════════════════

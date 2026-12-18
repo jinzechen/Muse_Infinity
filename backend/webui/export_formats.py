@@ -73,7 +73,7 @@ FORMATS: list[ExportFormat] = [
         label="仅自有邀请码（可直接导入邀请码池）",
         filename="muse_invite_codes.txt",
         render=lambda r: _s(r, "own_code"),
-        note="每个邀请码最多可供 30 个新账号兑换",
+        note="可用次数由邀请码池上限决定，请以 Muse 当前规则为准",
     ),
     ExportFormat(
         id="full_line",

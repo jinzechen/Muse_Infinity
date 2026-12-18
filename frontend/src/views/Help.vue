@@ -12,9 +12,12 @@ const category = ref('all')
 const opened = ref('icloud')
 const guides = computed(() => filterHelpGuides(query.value, category.value))
 const quickLinks = [
+  { id: 'basics', label: '零基础总览', detail: '从邮箱到 2FA 全流程', icon: 'InfoFilled' },
   { id: 'icloud', label: '批量导入 iCloud', detail: '邮箱 + 取件链接', icon: 'Message' },
   { id: 'outlook', label: '导入 Hotmail / Outlook', detail: '微软邮箱四段格式', icon: 'Upload' },
   { id: 'proxy', label: '配置代理池', detail: '格式、保存与使用', icon: 'Connection' },
+  { id: 'twofactor', label: '2FA 配置', detail: 'TOTP Worker 与验证码链接', icon: 'Key' },
+  { id: 'liveretry', label: '日志与失败重试', detail: '实时日志与批量重跑', icon: 'Warning' },
 ]
 
 async function showTopic(id) {
@@ -40,7 +43,7 @@ function resetSearch() { query.value = ''; category.value = 'all' }
         <h1>需要帮助？从这里开始。</h1>
         <p class="page-subtitle">从邮箱导入到任务结果，按步骤完成配置。</p>
       </div>
-      <el-input v-model="query" clearable class="help-search" placeholder="搜索 iCloud、Hotmail、代理…" aria-label="搜索帮助">
+      <el-input v-model="query" clearable class="help-search" placeholder="搜索 iCloud、Hotmail、2FA、名词…" aria-label="搜索帮助">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
     </header>
@@ -78,6 +81,12 @@ function resetSearch() { query.value = ''; category.value = 'all' }
             <ol v-if="guide.steps" class="guide-steps">
               <li v-for="(step, index) in guide.steps" :key="step"><span class="step-number">{{ index + 1 }}</span><p>{{ step }}</p></li>
             </ol>
+            <div v-if="guide.sections" class="guide-sections">
+              <section v-for="section in guide.sections" :key="section.title">
+                <h3>{{ section.title }}</h3>
+                <p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
+              </section>
+            </div>
             <div v-if="guide.sample" class="example-block">
               <div class="example-top"><span>{{ guide.sample.label }}</span><el-button text size="small" @click="copyText(guide.sample.text)"><el-icon><CopyDocument /></el-icon>复制示例</el-button></div>
               <pre tabindex="0" :aria-label="guide.sample.label"><code>{{ guide.sample.text }}</code></pre>
@@ -117,7 +126,7 @@ function resetSearch() { query.value = ''; category.value = 'all' }
 .help-page { max-width: 1440px; margin: 0 auto; }
 .help-search { width: 310px; margin-top: 16px; }
 .help-search :deep(.el-input__wrapper) { min-height: 40px; border-radius: 9px; }
-.quick-guides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 28px; }
+.quick-guides { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 24px; }
 .quick-guide { display: flex; align-items: center; gap: 13px; padding: 19px 18px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--el-bg-color); text-align: left; cursor: pointer; transition: border-color 0.2s, transform 0.2s; font: inherit; }
 .quick-guide:hover { border-color: var(--el-color-primary-light-5); transform: translateY(-2px); }
 .quick-icon { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; color: var(--brand); background: var(--el-color-primary-light-9); }
@@ -154,6 +163,11 @@ function resetSearch() { query.value = ''; category.value = 'all' }
 .example-block pre { max-width: 100%; margin: 0; padding: 16px 14px; overflow-x: auto; font-size: 12px; line-height: 1.9; color: var(--el-text-color-primary); background: var(--el-fill-color-lighter); }
 .example-block code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .example-caption { margin: 0; padding: 10px 14px; color: var(--el-text-color-secondary); font-size: 11px; line-height: 1.8; border-top: 1px solid var(--app-border); }
+.guide-sections { margin: 8px 0 18px; }
+.guide-sections section { padding: 12px 0; border-bottom: 1px solid var(--label-4); }
+.guide-sections section:last-child { border-bottom: 0; }
+.guide-sections h3 { margin: 0 0 8px; font-size: 15px; color: var(--label); }
+.guide-sections p { margin: 0 0 8px; color: var(--label-2); font-size: 14px; line-height: 1.85; }
 .guide-notes { border-left: 2px solid var(--el-color-primary-light-7); padding-left: 14px; margin-bottom: 18px; }
 .guide-notes p { margin: 8px 0; font-size: 12px; color: var(--el-text-color-secondary); line-height: 1.9; }
 .guide-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }

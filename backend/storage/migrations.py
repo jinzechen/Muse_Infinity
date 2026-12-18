@@ -64,7 +64,7 @@ def init_db():
             code        TEXT PRIMARY KEY,
             status      TEXT NOT NULL DEFAULT 'available',
             used_count  INTEGER NOT NULL DEFAULT 0,
-            max_uses    INTEGER NOT NULL DEFAULT 30,
+            max_uses    INTEGER NOT NULL DEFAULT 1,
             source      TEXT DEFAULT 'manual',
             note        TEXT,
             created_at  REAL,

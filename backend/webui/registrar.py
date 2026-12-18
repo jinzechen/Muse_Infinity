@@ -124,9 +124,9 @@ def _do_register(
 
         def _on_own_code(own_code: str, owner_email: str) -> None:
             if auto_pool_own and own_code:
-                added = db.import_invite_codes([own_code], max_uses=30, source=f"auto:{owner_email}")
+                added = db.import_invite_codes([own_code], max_uses=1, source=f"auto:{owner_email}")
                 if added.get("inserted"):
-                    log.info(f"[register] ✨ 自有邀请码 {own_code} 已自动回流至邀请码池 (可用 30 次)")
+                    log.info(f"[register] ✨ 自有邀请码 {own_code} 已自动回流至邀请码池 (默认可用 1 次，可在邀请码池调整)")
 
         def _request_verification(kind: str, details: dict) -> dict:
             try:

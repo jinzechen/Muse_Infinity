@@ -60,6 +60,12 @@ const routes = [
     meta: { title: '运行记录', icon: 'Document', group: '数据' },
   },
   {
+    path: '/failed',
+    name: 'failed',
+    component: () => import('@/views/FailedEmails.vue'),
+    meta: { title: '失败邮箱', icon: 'Warning', group: '数据' },
+  },
+  {
     path: '/settings/mail',
     name: 'mail',
     component: () => import('@/views/MailConfig.vue'),

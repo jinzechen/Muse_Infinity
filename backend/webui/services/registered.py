@@ -36,7 +36,7 @@ def check_live(req, *, db, check_account_live, logger):
         if info["status"] not in ("not_found", "no_session", "error"):
             db.update_live_check(email, {"status": info["status"], "label": info["label"], "checked_at": checked_at}, own_code=own)
             if own and req.auto_pool_own_code:
-                imported = db.import_invite_codes([own], max_uses=30, source=f"check:{email}")
+                imported = db.import_invite_codes([own], max_uses=1, source=f"check:{email}")
                 pooled_new += int(imported.get("inserted") or 0)
     return {"ok": True, "results": results, "pooled_new": pooled_new}
 
@@ -77,7 +77,7 @@ def redeem(req, *, mode, fixed_code, db, redeem_registered_account):
             if own:
                 harvested.append(own)
                 if req.auto_pool_own_code:
-                    db.import_invite_codes([own], max_uses=30, source=f"redeem:{email}")
+                    db.import_invite_codes([own], max_uses=1, source=f"redeem:{email}")
             details[email] = {"ok": True, "reason": result["reason"], "own_code": own}
         else:
             fail_count += 1

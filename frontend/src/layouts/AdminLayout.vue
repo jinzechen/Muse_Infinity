@@ -8,6 +8,8 @@ import { useRuntimeStore } from '@/stores/runtime'
 import { Menu, Search } from '@/icons/registry'
 import AppIcon from '@/components/AppIcon.vue'
 import SidebarNav from '@/components/SidebarNav.vue'
+import MobileTabBar from '@/components/MobileTabBar.vue'
+import RuntimeLogDrawer from '@/components/RuntimeLogDrawer.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,10 +21,11 @@ const { banner } = storeToRefs(runtime)
 
 const collapse = ref(false)
 const tipDismissed = ref(false)
-const isMobile = ref(window.matchMedia('(max-width: 760px)').matches)
+const isMobile = ref(window.matchMedia('(max-width: 899px)').matches)
 const mobileMenuOpen = ref(false)
 const content = ref(null)
 const crumb = computed(() => [route.meta.group, route.meta.title].filter(Boolean))
+const pageTitle = computed(() => route.meta.title || 'Muse Reg Tool')
 const showRegionTip = computed(() => ['/register', '/auto', '/proxy'].includes(route.path))
 
 const menuOptions = computed(() =>
@@ -55,10 +58,10 @@ watch(() => route.fullPath, async () => {
 })
 
 onMounted(() => {
-  mediaQuery = window.matchMedia('(max-width: 760px)')
+  mediaQuery = window.matchMedia('(max-width: 899px)')
   isMobile.value = mediaQuery.matches
   mediaQuery.addEventListener('change', onViewportChange)
-  theme.apply()
+  theme.init()
   statsStore.startPolling()
   runtime.connectAutoStream()
 })
@@ -75,7 +78,7 @@ onUnmounted(() => {
       <SidebarNav :collapsed="collapse" />
     </el-aside>
     <el-drawer
-      v-model="mobileMenuOpen" direction="ltr" size="260px" :with-header="false"
+      v-model="mobileMenuOpen" direction="ltr" size="280px" :with-header="false"
       class="mobile-navigation" aria-label="导航菜单"
     >
       <SidebarNav closeable @navigate="mobileMenuOpen = false" @close="mobileMenuOpen = false" />
@@ -89,9 +92,10 @@ onUnmounted(() => {
             :aria-expanded="isMobile ? mobileMenuOpen : !collapse"
             @click="isMobile ? mobileMenuOpen = true : collapse = !collapse"
           >
-            <el-icon :size="19"><Menu v-if="isMobile" /><Fold v-else-if="!collapse" /><Expand v-else /></el-icon>
+            <el-icon :size="20"><Menu v-if="isMobile" /><Expand v-else-if="collapse" /><Fold v-else /></el-icon>
           </el-button>
-          <el-breadcrumb separator="/">
+          <div v-if="isMobile" class="mobile-title">{{ pageTitle }}</div>
+          <el-breadcrumb v-else separator="/">
             <el-breadcrumb-item v-for="c in crumb" :key="c">{{ c }}</el-breadcrumb-item>
           </el-breadcrumb>
         </div>
@@ -108,18 +112,13 @@ onUnmounted(() => {
               {{ p.label }} <b>{{ p.value }}</b>
             </el-tag>
           </div>
-          <el-tooltip :content="theme.dark ? '浅色模式' : '深色模式'">
-            <el-button circle text :aria-label="theme.dark ? '切换浅色模式' : '切换深色模式'" @click="theme.toggle">
-              <el-icon :size="18"><Moon v-if="!theme.dark" /><Sunny v-else /></el-icon>
-            </el-button>
-          </el-tooltip>
         </div>
       </el-header>
 
       <el-main ref="content" class="content" id="main-content">
         <div v-if="showRegionTip && !tipDismissed" class="tip-banner">
           <div class="tip-content">
-            <el-icon :size="16" style="color: #409eff; flex-shrink: 0"><InfoFilled /></el-icon>
+            <el-icon :size="16" style="color: var(--accent); flex-shrink: 0"><InfoFilled /></el-icon>
             <span>
               <b>地区提示</b>：请使用稳定的目标地区代理。账号是否进入候补（waitlist），以服务端返回结果为准。
             </span>
@@ -140,6 +139,8 @@ onUnmounted(() => {
           </keep-alive>
         </router-view>
       </el-main>
+      <MobileTabBar v-if="isMobile" />
+      <RuntimeLogDrawer />
     </el-container>
   </el-container>
 </template>
@@ -160,44 +161,42 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   background: var(--app-header-bg);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--separator);
   padding: 0 24px;
-  height: 66px;
+  height: 60px;
   flex-shrink: 0;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
-.topbar .left { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.topbar .right { display: flex; align-items: center; gap: 16px; }
+.topbar .left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.topbar .right { display: flex; align-items: center; gap: 14px; }
+.mobile-title { font-size: 17px; font-weight: 600; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search-box { width: 180px; }
 .pills { display: flex; gap: 6px; }
 .pills b { color: inherit; }
-.content { background: var(--app-content-bg); padding: 26px; min-width: 0; scroll-behavior: smooth; }
+.content { background: var(--app-content-bg); padding: 22px; min-width: 0; scroll-behavior: smooth; }
 .circuit-banner { margin-bottom: 14px; }
 .tip-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  padding: 10px 14px;
   margin-bottom: 14px;
-  border-radius: 6px;
-  background: var(--el-color-primary-light-9);
-  border: 1px solid var(--el-color-primary-light-7);
+  border-radius: 12px;
+  background: var(--fill-2);
+  border: 1px solid var(--label-4);
   font-size: 13px;
-  color: var(--el-text-color-primary);
+  color: var(--label);
 }
-.tip-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  line-height: 1.7;
-}
+.tip-content { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
 .tip-close { flex-shrink: 0; }
 @media (max-width: 1200px) {
   .pills { display: none; }
 }
-@media (max-width: 760px) {
-  .pills, .search-box { display: none; }
-  .content { padding: 18px 12px; }
-  .topbar { height: 58px; padding: 0 12px; }
-  .topbar .left { gap: 8px; }
+@media (max-width: 899px) {
+  .search-box { display: none; }
+  .content { padding: 14px 12px calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .topbar { height: 56px; padding: 0 10px; }
+  .topbar .left { gap: 6px; }
 }
 </style>

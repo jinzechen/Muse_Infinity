@@ -101,6 +101,7 @@ class CloudMailProvider(MailProvider):
 
         self._token: str = ""
         self._current_email: str = ""
+        self._reuse_email: str = ""
         self._seen_mail_ids: set = set()
         self._rng = random.Random()
         self.last_persona = None
@@ -128,7 +129,14 @@ class CloudMailProvider(MailProvider):
                 "Cloud Mail 未配置完整（缺 站点地址 / 管理员邮箱 / 管理员密码 / 收件域名），"
                 "请去「邮箱配置」Tab 填写"
             )
-        return cls(api_url=api_url, admin_email=admin_email, admin_password=admin_password, domain=domain)
+        provider = cls(api_url=api_url, admin_email=admin_email, admin_password=admin_password, domain=domain)
+        if isinstance(account, dict) and account.get("reuse_email"):
+            reuse = str(account.get("email") or "").strip().lower()
+            if reuse:
+                if not reuse.endswith(f"@{provider.domain}"):
+                    raise RuntimeError(f"邮箱 {reuse} 不属于 Cloud Mail 收件域名 {provider.domain}")
+                provider._reuse_email = reuse
+        return provider
 
     # ──────────────────────── HTTP 工具 ────────────────────────
 
@@ -187,7 +195,12 @@ class CloudMailProvider(MailProvider):
     # ──────────────────────── 公共 API ────────────────────────
 
     def create_mailbox(self) -> str:
-        """生成新地址并通过 /public/addUser 在 Cloud Mail 里建号。"""
+        """生成新地址并通过 /public/addUser 在 Cloud Mail 里建号；重试模式复用指定地址。"""
+        if self._reuse_email:
+            self._current_email = self._reuse_email
+            self._seen_mail_ids = set()
+            logger.info(f"[cloud_mail] 复用已有邮箱: {self._reuse_email}")
+            return self._reuse_email
         last_err = ""
         for attempt in range(3):
             local = _gen_local_part(self._rng, length=10)

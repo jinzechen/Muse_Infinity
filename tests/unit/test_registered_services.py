@@ -21,7 +21,7 @@ def test_live_check_preserves_missing_error_and_persistence_rules(monkeypatch):
     assert result['pooled_new'] == 1
     db.update_live_check.assert_called_once()
     assert db.update_live_check.call_args.args[0] == 'live'
-    db.import_invite_codes.assert_called_once_with(['OWN'], max_uses=30, source='check:live')
+    db.import_invite_codes.assert_called_once_with(['OWN'], max_uses=1, source='check:live')
     assert all(c.kwargs['proxy'] == 'proxy' for c in check.call_args_list)
 
 
@@ -47,4 +47,4 @@ def test_redemption_counts_and_returns_each_pool_claim_once(monkeypatch, mode):
         db.finish_invite_code.assert_not_called()
         assert all(c.args[1] == 'FIXED' for c in redeem.call_args_list)
     db.mark_done.assert_called_once_with('C')
-    db.import_invite_codes.assert_called_once_with(['OWN'], max_uses=30, source='redeem:C')
+    db.import_invite_codes.assert_called_once_with(['OWN'], max_uses=1, source='redeem:C')

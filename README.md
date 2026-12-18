@@ -63,7 +63,9 @@
 │   └── contracts/                # OpenAPI 与邮箱元数据基线
 ├── requirements/                 # runtime.txt / dev.txt
 ├── docs/
+│   ├── tutorial.md               # 零基础完整教程（原理、名词、全功能指南）
 │   ├── guide.md                  # 使用与开发指南
+│   ├── release-notes.md          # 发行说明（通用占位示例，无个人隐私）
 │   ├── architecture.md           # 模块边界、共享状态与兼容约定
 │   ├── verification.md           # 架构重构验收与本地联调清单
 │   └── changelog.md              # 版本变更记录
@@ -115,10 +117,14 @@
 
 ### 2FA 配置（使用你已部署的 Cloudflare TOTP Worker）
 
-验证码由 Cloudflare 上的 TOTP Worker 生成（例如你已搭建的 `https://2fa.jinzechen.fun/tok/<BASE32_SECRET>`），本工具不在本地计算 TOTP：
+验证码由 Cloudflare 上的 TOTP Worker 生成（例如你已搭建的 `https://totp.example.com/tok/<BASE32_SECRET>`），本工具不在本地计算 TOTP：
 
-- 侧栏「配置 → 2FA 配置」（`/#/settings/2fa`）填写 TOTP Worker 地址（默认 `https://2fa.jinzechen.fun`），可点击「测试 Worker」检查连通性。
+- 侧栏「配置 → 2FA 配置」（`/#/settings/2fa`）填写你自己部署的 TOTP Worker 根地址（格式示例 `https://totp.example.com`，请替换成自己的地址，不在公开文档使用任何真实个人域名），可点击「测试 Worker」检查连通性。
 - 打开「自动配置 2FA」开关并保存后，新注册成功的账号会自动生成并保存本地 TOTP 密钥，不需要再手动点按钮。
 - 「注册结果」页新增「已配置 2FA」列与统计数量；每行未配置账号显示「配置 2FA」按钮，已配置账号显示「查看 2FA」，弹窗内可复制 2FA 链接（`<Worker 地址>/tok/<密钥>`）、TOTP 密钥与 otpauth 链接，并支持确认后重新生成密钥。
 - 说明：muse 暂未开放给账号绑定 TOTP 的公开接口，此配置是在本工具内生成并保存密钥及 Worker 验证码链接，不会修改 muse 服务端账号设置；链接包含密钥，请只发给账号本人。
 - 如需调整 Worker 地址，直接在同一页面修改并保存即可；本版本已移除之前的本地 `/tok` 接口。
+- **实时运行日志**：任意页面右下角悬浮按钮打开实时窗口，查看后端每一步动作、阶段、接口状态与错误。
+- **失败邮箱批量重试**：「失败邮箱」页勾选/全选失败邮箱，设置重试间隔、最大次数（0=直到成功）、并发和代理后批量重新执行，可随时停止。
+- **Android APK（纯 Kotlin + 环境指纹构建）**：`android/` 为纯 Kotlin 编写的独立 WebView 客户端工程，参考 Maple_Code 的「环境指纹读取配置 → 发布构建」：默认服务地址、更新清单、签名材料从环境变量或本地忽略文件 `muse.local.properties` 读取，非敏感配置生成 12 位环境指纹写入 BuildConfig 并在设置/错误页显示；不写任何证书或密码进仓库。默认连接 `http://127.0.0.1:8766/`，连接失败页面可修改服务地址。GitHub Actions 工作流 `.github/workflows/android.yml` 自动校验并构建 Debug/Release APK，推送 `v*` 标签时自动生成 `update.json` 并创建正式 Release；详见 [android/README.md](android/README.md)。APK 是控制台客户端，Python 注册后端需在电脑或运行环境中启动。
+- **规则提示**：Muse 官方新号规则已调整，旧的「邀请 30 人增加 token」奖励已取消，邀请码默认按 1 次可用计算，请以官方当前规则与返回结果为准。

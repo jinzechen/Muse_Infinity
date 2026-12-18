@@ -73,7 +73,7 @@ class AutoLoopStartReq(BaseModel):
 
 class InviteImportReq(BaseModel):
     text: str
-    max_uses: int = Field(30, ge=1)
+    max_uses: int = Field(1, ge=1)
 
 
 class InviteBulkDeleteReq(BaseModel):
@@ -145,3 +145,19 @@ class SaveTwoFactorConfigReq(BaseModel):
 class ConfigureTwoFactorReq(BaseModel):
     emails: list[str] = Field(..., min_length=1, max_length=500)
     regenerate: bool = False
+
+
+class RetryFailedReq(BaseModel):
+    emails: list[str] = Field(..., min_length=1, max_length=500)
+    interval_seconds: float = Field(5.0, ge=0, le=3600, allow_inf_nan=False)
+    max_attempts: int = Field(0, ge=0, le=1000, description="0 表示不限制次数，直到成功或手动停止")
+    concurrency: int = Field(2, ge=1, le=5)
+    proxy: str = ""
+    otp_timeout: int = Field(120, ge=15, le=300)
+    lang: str = "ja"
+    impersonate: str = "chrome142"
+    send_caa: bool = True
+    send_falco: bool = True
+    resolve_ip: bool = True
+    redeem_mode: Literal["pool", "none"] = "pool"
+    auto_pool_own_code: bool = True

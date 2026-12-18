@@ -46,3 +46,75 @@ def list_runs(limit: int = 50) -> list[dict]:
     con = _conn()
     cur = con.execute("SELECT * FROM runs ORDER BY started_at DESC LIMIT ?", (limit,))
     return [dict(r) for r in cur.fetchall()]
+
+
+def list_failed_emails(limit: int = 100, offset: int = 0, search: str = "") -> list[dict]:
+    """按邮箱聚合失败运行记录；排除占位邮箱、已注册邮箱和已有成功运行的邮箱。"""
+    con = _conn()
+    where = [
+        "lower(r.email) NOT LIKE '%@placeholder.local'",
+        "NOT EXISTS (SELECT 1 FROM registered g WHERE lower(g.email) = lower(r.email))",
+        "NOT EXISTS (SELECT 1 FROM runs d WHERE lower(d.email) = lower(r.email) AND d.status = 'done')",
+    ]
+    params: list = []
+    keyword = (search or "").strip().lower()
+    if keyword:
+        where.append("lower(r.email) LIKE ?")
+        params.append(f"%{keyword}%")
+    where_sql = " AND ".join(where)
+    sql = f"""
+        SELECT lower(r.email) AS email,
+               COUNT(*) AS attempts,
+               MAX(r.started_at) AS last_ts,
+               (SELECT stage FROM runs x WHERE lower(x.email)=lower(r.email)
+                 ORDER BY x.started_at DESC LIMIT 1) AS stage,
+               (SELECT error_category FROM runs x WHERE lower(x.email)=lower(r.email)
+                 ORDER BY x.started_at DESC LIMIT 1) AS error_category,
+               (SELECT error FROM runs x WHERE lower(x.email)=lower(r.email)
+                 ORDER BY x.started_at DESC LIMIT 1) AS error,
+               (SELECT status FROM runs x WHERE lower(x.email)=lower(r.email)
+                 ORDER BY x.started_at DESC LIMIT 1) AS last_status
+        FROM runs r
+        WHERE {where_sql}
+        GROUP BY lower(r.email)
+        ORDER BY last_ts DESC
+        LIMIT ? OFFSET ?
+    """
+    rows = con.execute(sql, (*params, int(limit), int(offset))).fetchall()
+    return [dict(r) for r in rows]
+
+
+def count_failed_emails(search: str = "") -> int:
+    con = _conn()
+    where = [
+        "lower(r.email) NOT LIKE '%@placeholder.local'",
+        "NOT EXISTS (SELECT 1 FROM registered g WHERE lower(g.email) = lower(r.email))",
+        "NOT EXISTS (SELECT 1 FROM runs d WHERE lower(d.email) = lower(r.email) AND d.status = 'done')",
+    ]
+    params: list = []
+    keyword = (search or "").strip().lower()
+    if keyword:
+        where.append("lower(r.email) LIKE ?")
+        params.append(f"%{keyword}%")
+    sql = f"SELECT COUNT(DISTINCT lower(r.email)) FROM runs r WHERE {' AND '.join(where)}"
+    return int(con.execute(sql, params).fetchone()[0])
+
+
+def failed_emails_summary() -> dict:
+    con = _conn()
+    base = (
+        "FROM runs r WHERE lower(r.email) NOT LIKE '%@placeholder.local' "
+        "AND NOT EXISTS (SELECT 1 FROM registered g WHERE lower(g.email)=lower(r.email)) "
+        "AND NOT EXISTS (SELECT 1 FROM runs d WHERE lower(d.email)=lower(r.email) AND d.status='done')"
+    )
+    total = int(con.execute(f"SELECT COUNT(DISTINCT lower(r.email)) {base}").fetchone()[0])
+    rows = con.execute(
+        f"SELECT lower(r.email) AS email, (SELECT error_category FROM runs x "
+        f"WHERE lower(x.email)=lower(r.email) ORDER BY x.started_at DESC LIMIT 1) AS cat {base} "
+        f"GROUP BY lower(r.email)"
+    ).fetchall()
+    by_category: dict[str, int] = {}
+    for row in rows:
+        key = (row["cat"] or "unknown")
+        by_category[key] = by_category.get(key, 0) + 1
+    return {"total": total, "by_category": by_category}

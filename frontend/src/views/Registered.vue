@@ -71,6 +71,16 @@ const {
 function openRedeemOne(row) { openRedeem([row.email]) }
 function openRedeemSelected() { openRedeem(selected.value.map(row => row.email)) }
 
+function isSelected(row) {
+  return selected.value.some(item => item.email === row.email)
+}
+function toggleSelect(row) {
+  const index = selected.value.findIndex(item => item.email === row.email)
+  if (index >= 0) selected.value.splice(index, 1)
+  else selected.value.push(row)
+}
+function statusOf(row) { return REG_STATUS[row.status] || { type: 'info', text: row.status || '未知' } }
+
 </script>
 
 <template>
@@ -89,9 +99,9 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
         </div>
       </template>
 
-      <el-space wrap style="margin-bottom: 12px">
+      <div class="reg-toolbar">
         <el-button @click="load(false)"><el-icon><Refresh /></el-icon>刷新</el-button>
-        <el-select v-model="filter" style="width: 150px" @change="load(true)">
+        <el-select v-model="filter" class="tool-filter" @change="load(true)">
           <el-option label="全部账号" value="all" />
           <el-option label="已兑换全权" value="redeemed" />
           <el-option label="有自有邀请码" value="has_own_code" />
@@ -104,7 +114,7 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
 
         <ProxySelect
           v-model="form.proxy" :options="proxyList" placeholder="测活/补兑代理（推荐JP）"
-          style="width: 230px"
+          class="tool-proxy"
         />
 
         <el-button :loading="checking" @click="doCheck('unchecked')">测活未测</el-button>
@@ -117,9 +127,7 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
           补兑邀请码 ({{ selected.length }})
         </el-button>
 
-        <el-divider direction="vertical" />
-
-        <el-dropdown trigger="click" @command="doExport" @visible-change="(v) => v && loadExportFormats()">
+        <el-dropdown trigger="click" class="tool-export" @command="doExport" @visible-change="(v) => v && loadExportFormats()">
           <el-button :loading="exporting" type="primary" plain>
             <el-icon><Download /></el-icon>{{ exportBtnText }}
             <el-icon class="el-icon--right"><ArrowDown /></el-icon>
@@ -138,12 +146,52 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
           删除选中 ({{ selected.length }})
         </el-button>
         <el-button type="danger" plain @click="deleteAll">清空全部</el-button>
-        <span class="hint">{{ checkResult }}</span>
-      </el-space>
+        <span v-if="checkResult" class="hint tool-result">{{ checkResult }}</span>
+      </div>
 
       <el-skeleton v-if="loading && !rows.length" :rows="6" animated style="padding: 8px 0" />
+
+      <div v-else class="mobile-cards mobile-only" v-loading="loading">
+        <article v-for="row in rows" :key="row.email" class="reg-card" :class="{ picked: isSelected(row) }">
+          <div class="reg-card-head">
+            <el-checkbox :model-value="isSelected(row)" :aria-label="`选择 ${row.email}`" @change="toggleSelect(row)" />
+            <span class="mono reg-card-email">{{ row.email }}</span>
+            <StatusDot :type="statusOf(row).type" :text="statusOf(row).text" />
+          </div>
+          <div class="reg-card-tags">
+            <el-tag size="small" :type="row.has_2fa ? 'success' : 'info'" effect="plain">
+              {{ row.has_2fa ? '已配置 2FA' : '未配置 2FA' }}
+            </el-tag>
+            <el-tag v-if="row.own_code" size="small" type="success" effect="plain">自有码 {{ row.own_code }}</el-tag>
+            <StatusDot
+              v-if="liveOf(row)" :type="LIVE_TYPE[liveOf(row).status] || 'info'" :text="liveOf(row).label"
+            />
+            <span v-else class="hint">未测活</span>
+          </div>
+          <dl class="reg-card-meta">
+            <div v-if="row.account_id"><dt>Account ID</dt><dd class="mono">{{ row.account_id }}</dd></div>
+            <div><dt>hatch_sess</dt><dd>{{ row.st_len > 0 ? `${row.st_len} 字符` : '—' }}</dd></div>
+            <div v-if="row.ip"><dt>出口 IP</dt><dd class="mono">{{ row.ip }}</dd></div>
+            <div><dt>时间</dt><dd>{{ fmtTime(row.created_at) }}</dd></div>
+          </dl>
+          <div class="reg-card-actions">
+            <el-button @click="viewCred(row.email)">查看凭证</el-button>
+            <el-button type="warning" plain :loading="twoFactorBusy === row.email" @click="openTwoFactor(row)">
+              {{ row.has_2fa ? '查看 2FA' : '配置 2FA' }}
+            </el-button>
+            <el-button
+              v-if="row.status !== 'redeemed' && row.st_len > 0"
+              type="success" plain @click="openRedeemOne(row)"
+            >补兑</el-button>
+            <el-button type="danger" plain @click="deleteOne(row.email)">删除</el-button>
+          </div>
+        </article>
+        <el-empty v-if="!rows.length" description="暂无 Muse 注册结果" :image-size="70" />
+      </div>
+
       <el-table
-        v-else
+        v-if="!loading || rows.length"
+        class="reg-table desktop-only"
         v-loading="loading" :data="rows" size="small" stripe
         @selection-change="(v) => (selected = v)"
       >
@@ -253,6 +301,46 @@ function openRedeemSelected() { openRedeem(selected.value.map(row => row.email))
 </template>
 
 <style scoped>
+.reg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.reg-toolbar .el-button { margin-left: 0; }
+.tool-filter { width: 160px; }
+.tool-proxy { width: 230px; }
+.tool-result { width: 100%; }
+.reg-card {
+  padding: 14px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+  border: 1px solid transparent;
+}
+.reg-card.picked { border-color: var(--accent); background: var(--fill-2); }
+.reg-card-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.reg-card-email { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.reg-card-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.reg-card-meta { margin: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.reg-card-meta div { min-width: 0; }
+.reg-card-meta dt { font-size: 11px; color: var(--label-2); }
+.reg-card-meta dd { margin: 1px 0 0; font-size: 12px; color: var(--label); overflow-wrap: anywhere; }
+.reg-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.reg-card-actions .el-button { margin-left: 0; width: 100%; }
+@media (max-width: 899px) {
+  .reg-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reg-toolbar .el-button,
+  .reg-toolbar .el-dropdown,
+  .reg-toolbar .el-select,
+  .reg-toolbar :deep(.el-select),
+  .reg-toolbar .tool-proxy,
+  .reg-toolbar .tool-filter { width: 100% !important; margin-left: 0; }
+  .reg-toolbar .el-button { width: 100%; }
+  .reg-toolbar .el-dropdown .el-button { width: 100%; }
+  .tool-filter, .tool-proxy, .tool-export, .tool-result { grid-column: 1 / -1; }
+}
 :deep(.el-button.cell-copy.el-button--small) {
   padding: 0 6px 0 0;
   height: 20px;

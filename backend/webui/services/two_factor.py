@@ -1,7 +1,7 @@
 """2FA（TOTP）配置与账号密钥分配。
 
 验证码由使用者在 Cloudflare 上自建并已部署的 TOTP Worker 提供
-（例如 https://2fa.jinzechen.fun/tok/<SECRET>）。本模块只负责：
+（例如 https://totp.example.com/tok/<SECRET>）。本模块只负责：
 - 读取/保存 2FA 配置（Worker 地址、注册后自动配置开关）；
 - 为注册账号生成并保存本地 TOTP 密钥，拼出可打开的 2FA 链接；
 - 测试 Worker 连通性。
@@ -26,7 +26,7 @@ from backend.core.totp import (
     normalize_worker_url,
 )
 
-DEFAULT_WORKER_URL = "https://2fa.jinzechen.fun"
+DEFAULT_WORKER_URL = ""
 PROBE_SECRET = "JBSWY3DPEHPK3PXP"
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -38,7 +38,7 @@ def _to_bool(value) -> bool:
 
 
 def get_two_factor_config(db) -> dict:
-    """读取 2FA 配置；Worker 地址缺省为用户已部署的 Cloudflare 域名。"""
+    """读取 2FA 配置；Worker 地址由使用者自行填写，不在代码中硬编码任何个人域名。"""
     base_url = (db.get_setting("totp_worker_url", "") or "").strip() or DEFAULT_WORKER_URL
     return {
         "base_url": base_url.rstrip("/"),

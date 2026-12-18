@@ -16,7 +16,7 @@ def _clean_code(raw: str) -> str:
     return s
 
 
-def import_invite_codes(text_or_list, max_uses: int = 30, source: str = "manual") -> dict:
+def import_invite_codes(text_or_list, max_uses: int = 1, source: str = "manual") -> dict:
     if isinstance(text_or_list, str):
         lines = text_or_list.splitlines()
     else:
@@ -30,7 +30,7 @@ def import_invite_codes(text_or_list, max_uses: int = 30, source: str = "manual"
             seen.add(c)
             codes.append(c)
 
-    max_uses = max(1, int(max_uses or 30))
+    max_uses = max(1, int(max_uses or 1))
     now = time.time()
     inserted = skipped = 0
     with _lock, _transaction():
@@ -87,7 +87,7 @@ def finish_invite_code(code: str, ok: bool, reason: str = "") -> None:
             return
         if ok:
             new_used = int(row["used_count"] or 0) + 1
-            new_status = "exhausted" if new_used >= int(row["max_uses"] or 30) else "available"
+            new_status = "exhausted" if new_used >= int(row["max_uses"] or 1) else "available"
             con.execute(
                 "UPDATE invite_codes SET used_count=?, status=?, updated_at=?, note=? WHERE code=?",
                 (new_used, new_status, now, "redeemed", code),

@@ -156,7 +156,7 @@ const { copyField, copyEmailSession: copyEmailSess } = useCredentials({ errorPre
             <el-form-item v-if="form.redeemMode !== 'none'">
               <div style="display: flex; align-items: center; gap: 10px">
                 <el-switch v-model="form.autoPoolOwnCode" />
-                <span>兑换后产出的自有邀请码自动回流至邀请码池（1 裂变 30）</span>
+                <span>兑换后产出的自有邀请码自动回流至邀请码池（是否可继续邀请以 Muse 当前规则为准）</span>
               </div>
             </el-form-item>
 
@@ -167,44 +167,38 @@ const { copyField, copyEmailSession: copyEmailSess } = useCredentials({ errorPre
             </div>
 
             <div v-if="showAdvanced" class="adv-box">
-              <el-space wrap :size="12" style="margin-bottom: 10px">
-                <el-form-item label="OTP 等待(秒)" style="margin: 0">
-                  <el-input-number v-model="form.otpTimeout" :min="15" :max="300" size="small" />
+              <div class="adv-grid">
+                <el-form-item label="OTP 等待(秒)">
+                  <el-input-number v-model="form.otpTimeout" :min="15" :max="300" />
                 </el-form-item>
-                <el-form-item label="手动输入等待(秒)" style="margin: 0">
-                  <el-input-number v-model="form.manualTimeout" :min="60" :max="900" :step="60" size="small" />
+                <el-form-item label="手动输入等待(秒)">
+                  <el-input-number v-model="form.manualTimeout" :min="60" :max="900" :step="60" />
                 </el-form-item>
-                <el-form-item label="语言 (Accept-Language)" style="margin: 0">
-                  <el-select v-model="form.lang" size="small" style="width: 100px">
+                <el-form-item label="语言 (Accept-Language)">
+                  <el-select v-model="form.lang">
                     <el-option label="ja (推荐)" value="ja" />
                     <el-option label="en-US" value="en-US" />
                   </el-select>
                 </el-form-item>
-                <el-form-item label="TLS 指纹" style="margin: 0">
-                  <el-select v-model="form.impersonate" size="small" style="width: 130px">
+                <el-form-item label="TLS 指纹">
+                  <el-select v-model="form.impersonate">
                     <el-option label="chrome142" value="chrome142" />
                     <el-option label="chrome136" value="chrome136" />
                   </el-select>
                 </el-form-item>
-              </el-space>
+              </div>
 
-              <el-row :gutter="8" style="margin-bottom: 10px">
-                <el-col :span="7">
-                  <el-input v-model="form.lastName" size="small" placeholder="姓 (留空随机)" />
-                </el-col>
-                <el-col :span="7">
-                  <el-input v-model="form.firstName" size="small" placeholder="名 (留空随机)" />
-                </el-col>
-                <el-col :span="10">
-                  <el-input v-model="form.dateOfBirth" size="small" placeholder="生日 1993-11-14 (留空随机)" />
-                </el-col>
-              </el-row>
+              <div class="adv-grid name-grid">
+                <el-input v-model="form.lastName" placeholder="姓 (留空随机)" />
+                <el-input v-model="form.firstName" placeholder="名 (留空随机)" />
+                <el-input v-model="form.dateOfBirth" placeholder="生日 1993-11-14 (留空随机)" class="name-birth" />
+              </div>
 
-              <el-space wrap>
-                <el-checkbox v-model="form.resolveIp" label="检测出口 IP" size="small" />
-                <el-checkbox v-model="form.sendCaa" label="CAA 漏斗埋点" size="small" />
-                <el-checkbox v-model="form.sendFalco" label="Falco 性能埋点" size="small" />
-              </el-space>
+              <div class="adv-checks">
+                <el-checkbox v-model="form.resolveIp">检测出口 IP</el-checkbox>
+                <el-checkbox v-model="form.sendCaa">CAA 漏斗埋点</el-checkbox>
+                <el-checkbox v-model="form.sendFalco">Falco 性能埋点</el-checkbox>
+              </div>
             </div>
 
             <el-button type="primary" :loading="starting || runningSingle" @click="run">
@@ -275,8 +269,31 @@ const { copyField, copyEmailSession: copyEmailSess } = useCredentials({ errorPre
 .adv-box {
   padding: 12px;
   margin-bottom: 14px;
-  border-radius: 6px;
-  background: var(--el-fill-color-light);
-  border: 1px solid var(--app-border);
+  border-radius: var(--radius-sm);
+  background: var(--fill-2);
+  border: 1px solid var(--label-4);
+}
+.adv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-bottom: 12px;
+}
+.adv-grid :deep(.el-form-item) { margin-bottom: 0; }
+.adv-grid :deep(.el-input-number), .adv-grid :deep(.el-select) { width: 100%; }
+.name-grid { grid-template-columns: 1fr 1fr 1.4fr; }
+.name-birth { grid-column: auto; }
+.adv-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+:deep(.el-row) { margin-left: 0 !important; margin-right: 0 !important; }
+:deep(.el-col) { padding-left: 0 !important; padding-right: 0 !important; }
+@media (max-width: 899px) {
+  .adv-grid, .name-grid { grid-template-columns: 1fr; }
+  .page :deep(.el-space) { display: flex; flex-wrap: wrap; width: 100%; }
+  .page :deep(.el-space__item) { max-width: 100%; }
+  .page :deep(.el-form-item) { width: 100%; }
+  .page :deep(.el-button) { max-width: 100%; }
+  .page :deep(.el-select), .page :deep(.el-input-number) { width: 100% !important; }
+  .page :deep(.el-radio-group) { display: flex; flex-wrap: wrap; gap: 6px; }
+  .page :deep(.el-radio-button__inner) { border-radius: 10px !important; border-left: 1px solid var(--separator) !important; }
 }
 </style>

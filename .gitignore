@@ -103,3 +103,16 @@ codes*.txt
 # 前端插件自动生成的类型声明
 frontend/auto-imports.d.ts
 frontend/components.d.ts
+
+# ──────────────── Android 构建产物与本地签名 ────────────────
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/keystore.properties
+/android/*.jks
+/android/*.keystore
+/android/app/release/
+/android/muse.local.properties
+/android/build-manual/
+/android/dist-android/

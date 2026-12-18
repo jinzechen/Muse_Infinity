@@ -4,11 +4,15 @@
 
 ## 二创：2FA 配置（2026-12-18）
 
-- 新增「2FA 配置」页（`/#/settings/2fa`，仿照邮箱配置）：填写已在 Cloudflare 部署的 TOTP Worker 地址（默认 `https://2fa.jinzechen.fun`）、测试 Worker 连通性，并提供「自动配置 2FA」开关；验证码由该 Worker 生成，不在本地计算。
+- 新增「2FA 配置」页（`/#/settings/2fa`，仿照邮箱配置）：填写已在 Cloudflare 部署的 TOTP Worker 地址（默认 `https://totp.example.com`）、测试 Worker 连通性，并提供「自动配置 2FA」开关；验证码由该 Worker 生成，不在本地计算。
 - 注册成功（含受限但保留的账号）且开关开启时，自动为新账号生成并保存本地 TOTP 密钥，不覆盖已有密钥。
 - 「注册结果」新增「已配置 2FA」列和统计数量，每行新增「配置 2FA / 查看 2FA」按钮与弹窗；弹窗可复制 2FA 链接、TOTP 密钥与 otpauth 链接，并支持确认后重新生成密钥。
 - 新增接口：`GET/POST /api/settings/2fa`、`POST /api/settings/2fa/test`、`POST /api/registered/2fa`、`GET /api/registered/{email}/2fa`；移除之前的本地 `/tok` 与 `/api/totp` 接口。
-- 离线验收：Python 192 项测试、Node 29 项前端测试通过，生产前端构建通过；使用临时数据库与 mock Worker，未发起真实注册请求。
+- 新增全局实时运行日志（`log_bus.py`、`/api/logs`、`/api/logs/stream`）与前端右下角实时日志窗口；新增失败邮箱批量重试（`failed_retry.py`、`/api/failed-emails*`）与页面，支持复用原邮箱地址反复重试直到成功或停止。
+- 界面按 Apple Design 规范重构语义色/暗色主题、底部标签导航与卡片式移动端列表，注册页/注册结果页在窄屏无需横向拖动；新增零基础教程 `docs/tutorial.md`、扩展内置帮助与名词解释。
+- 按 Muse 新规调整邀请码默认可用次数为 1，移除“1 裂变 30 / 最多 30 次”等旧说明；文档与示例改用通用占位域名，不包含任何个人账号或域名。
+- 新增 `android/` WebView APK 客户端工程与 `.github/workflows/android.yml`（推送 main 构建 APK，推送 `v*` 标签自动创建 Release 并附带 APK）；新增 `docs/release-notes.md` 通用发布说明。
+- 离线验收：Python 196 项测试、Node 29 项前端测试通过，生产前端构建与 Android APK 构建通过；使用临时数据库与 mock，未发起真实注册请求。
 
 ## 待发布：架构重构
 

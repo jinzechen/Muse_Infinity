@@ -1491,6 +1491,216 @@
         }
       }
     },
+    "/api/logs": {
+      "get": {
+        "summary": "Api Logs",
+        "operationId": "api_logs_api_logs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logs/stream": {
+      "get": {
+        "summary": "Api Logs Stream",
+        "operationId": "api_logs_stream_api_logs_stream_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/failed-emails": {
+      "get": {
+        "summary": "Api Failed Emails",
+        "operationId": "api_failed_emails_api_failed_emails_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Search"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/failed-emails/retry": {
+      "post": {
+        "summary": "Api Retry Failed Emails",
+        "operationId": "api_retry_failed_emails_api_failed_emails_retry_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryFailedReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/failed-emails/retry/status": {
+      "get": {
+        "summary": "Api Retry Status",
+        "operationId": "api_retry_status_api_failed_emails_retry_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/failed-emails/retry/stop": {
+      "post": {
+        "summary": "Api Retry Stop",
+        "operationId": "api_retry_stop_api_failed_emails_retry_stop_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -1831,7 +2041,7 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Max Uses",
-            "default": 30
+            "default": 1
           }
         },
         "type": "object",
@@ -2042,6 +2252,97 @@
         },
         "type": "object",
         "title": "RegisterReq"
+      },
+      "RetryFailedReq": {
+        "properties": {
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Emails"
+          },
+          "interval_seconds": {
+            "type": "number",
+            "maximum": 3600.0,
+            "minimum": 0.0,
+            "title": "Interval Seconds",
+            "default": 5.0
+          },
+          "max_attempts": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Attempts",
+            "description": "0 表示不限制次数，直到成功或手动停止",
+            "default": 0
+          },
+          "concurrency": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Concurrency",
+            "default": 2
+          },
+          "proxy": {
+            "type": "string",
+            "title": "Proxy",
+            "default": ""
+          },
+          "otp_timeout": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 15.0,
+            "title": "Otp Timeout",
+            "default": 120
+          },
+          "lang": {
+            "type": "string",
+            "title": "Lang",
+            "default": "ja"
+          },
+          "impersonate": {
+            "type": "string",
+            "title": "Impersonate",
+            "default": "chrome142"
+          },
+          "send_caa": {
+            "type": "boolean",
+            "title": "Send Caa",
+            "default": true
+          },
+          "send_falco": {
+            "type": "boolean",
+            "title": "Send Falco",
+            "default": true
+          },
+          "resolve_ip": {
+            "type": "boolean",
+            "title": "Resolve Ip",
+            "default": true
+          },
+          "redeem_mode": {
+            "type": "string",
+            "enum": [
+              "pool",
+              "none"
+            ],
+            "title": "Redeem Mode",
+            "default": "pool"
+          },
+          "auto_pool_own_code": {
+            "type": "boolean",
+            "title": "Auto Pool Own Code",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "emails"
+        ],
+        "title": "RetryFailedReq"
       },
       "SaveMailConfigReq": {
         "properties": {

@@ -26,11 +26,11 @@ test('未配置行调用配置接口并更新状态，已配置行读取已有�
   const { create, messages } = feature('features/registered/useTwoFactor', 'useTwoFactor', {
     configureTwoFactor: async payload => {
       requests.push(['post', plain(payload)])
-      return { ok: true, results: { A: { ok: true, created: true, configured: true, email: 'A', secret: 'SECRET', link: 'https://2fa.jinzechen.fun/tok/SECRET', otpauth_uri: 'otpauth://x' } } }
+      return { ok: true, results: { A: { ok: true, created: true, configured: true, email: 'A', secret: 'SECRET', link: 'https://totp.example.com/tok/SECRET', otpauth_uri: 'otpauth://x' } } }
     },
     getRegisteredTwoFactor: async email => {
       requests.push(['get', email])
-      return { ok: true, configured: true, email, secret: 'OLD', link: 'https://2fa.jinzechen.fun/tok/OLD', otpauth_uri: 'otpauth://old' }
+      return { ok: true, configured: true, email, secret: 'OLD', link: 'https://totp.example.com/tok/OLD', otpauth_uri: 'otpauth://old' }
     },
   })
   const row = { email: 'A', has_2fa: 0 }
@@ -41,7 +41,7 @@ test('未配置行调用配置接口并更新状态，已配置行读取已有�
   await state.open(row)
   assert.deepEqual(requests[0], ['post', { emails: ['A'], regenerate: false }])
   assert.equal(row.has_2fa, 1)
-  assert.equal(state.data.value.link, 'https://2fa.jinzechen.fun/tok/SECRET')
+  assert.equal(state.data.value.link, 'https://totp.example.com/tok/SECRET')
   assert.equal(state.visible.value, true)
   assert.equal(refreshes.length, 1)
   assert.deepEqual(reloads, [false])
@@ -60,11 +60,11 @@ test('重新生成需要确认且取消时不发请求，复制使用当前链�
   const { create } = feature('features/registered/useTwoFactor', 'useTwoFactor', {
     configureTwoFactor: async payload => {
       requests.push(plain(payload))
-      return { ok: true, results: { A: { ok: true, created: true, configured: true, email: 'A', secret: 'NEW', link: 'https://2fa.jinzechen.fun/tok/NEW', otpauth_uri: 'otpauth://new' } } }
+      return { ok: true, results: { A: { ok: true, created: true, configured: true, email: 'A', secret: 'NEW', link: 'https://totp.example.com/tok/NEW', otpauth_uri: 'otpauth://new' } } }
     },
     getRegisteredTwoFactor: async email => ({
       ok: true, configured: true, email, secret: 'OLD',
-      link: 'https://2fa.jinzechen.fun/tok/OLD', otpauth_uri: 'otpauth://old',
+      link: 'https://totp.example.com/tok/OLD', otpauth_uri: 'otpauth://old',
     }),
   })
   const row = { email: 'A', has_2fa: 1 }

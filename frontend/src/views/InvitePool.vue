@@ -15,7 +15,7 @@ const runtime = useRuntimeStore()
 const { dataVersion } = storeToRefs(runtime)
 
 const draft = ref('')
-const maxUses = ref(30)
+const maxUses = ref(1)
 const importing = ref(false)
 
 const rows = ref([])
@@ -52,7 +52,7 @@ async function doImport() {
   }
   importing.value = true
   try {
-    const r = await importInvites(draft.value, maxUses.value || 30)
+    const r = await importInvites(draft.value, maxUses.value || 1)
     ElMessage.success(`新增 ${r.inserted} 个邀请码${r.skipped ? `（跳过已存在 ${r.skipped} 个）` : ''}`)
     draft.value = ''
     statsStore.refresh()
@@ -92,7 +92,7 @@ async function deleteByStatus(st) {
 async function resetOne(code) {
   try {
     await resetInvites([code])
-    ElMessage.success('已重置为可用 (0/' + maxUses.value + ')')
+    ElMessage.success('已重置为可用')
     statsStore.refresh()
     load()
   } catch (e) { ElMessage.error(e.message) }
@@ -122,7 +122,7 @@ load()
           <template #header><span class="section-title" style="margin: 0">添加种子邀请码</span></template>
           <p class="hint" style="line-height: 1.65">
             每行一个邀请码（也支持直接粘贴带 <code>?invite=</code> 的链接）。<br />
-            根据 <code>muse-protocol</code> 实测：每个邀请码最多可被兑换 <b>30 次</b>；而且每个兑换成功的新账号都会产出一枚自己的专属邀请码，开启<b>自动回流裂变</b>后，1 枚种子码即可无限滚动裂变。
+            <b>规则变更提示：</b>Muse 已调整新号邀请规则，不再通过邀请 30 人增加 token；每个邀请码的可用次数请按官方当前规则填写（默认按 1 次计算）。开启自动回流的账号仍会把产出的自有邀请码保存到邀请码池，但是否可继续用于裂变请以实际兑换结果为准。
           </p>
           <el-form label-position="top">
             <el-form-item label="单码最大可用次数">

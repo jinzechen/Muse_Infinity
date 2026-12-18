@@ -20,15 +20,15 @@ def test_totp_core_secret_and_links():
     secret = totp.generate_secret()
     assert len(secret) == 32
     assert totp.normalize_secret(secret.lower()) == secret
-    assert totp.build_totp_link("https://2fa.jinzechen.fun/", secret) == \
-        f"https://2fa.jinzechen.fun/tok/{secret}"
+    assert totp.build_totp_link("https://totp.example.com/", secret) == \
+        f"https://totp.example.com/tok/{secret}"
     uri = totp.build_otpauth_uri("user@example.test", secret)
     assert uri.startswith("otpauth://totp/")
     assert f"secret={secret}" in uri
     with pytest.raises(totp.TOTPError):
         totp.normalize_worker_url("not-a-url")
     with pytest.raises(totp.TOTPError):
-        totp.build_totp_link("https://2fa.jinzechen.fun", "!!!")
+        totp.build_totp_link("https://totp.example.com", "!!!")
 
 
 def test_config_endpoints_default_and_validation(tmp_path, monkeypatch):
@@ -39,8 +39,8 @@ def test_config_endpoints_default_and_validation(tmp_path, monkeypatch):
     res = client.get("/api/settings/2fa")
     assert res.status_code == 200
     body = res.json()
-    assert body["config"] == {"base_url": "https://2fa.jinzechen.fun", "auto_configure": False}
-    assert body["link_template"] == "https://2fa.jinzechen.fun/tok/<BASE32_SECRET>"
+    assert body["config"] == {"base_url": "", "auto_configure": False}
+    assert body["link_template"] == "/tok/<BASE32_SECRET>"
 
     bad = client.post("/api/settings/2fa", json={"base_url": "ftp://bad"})
     assert bad.status_code == 400
@@ -71,10 +71,12 @@ def test_worker_test_endpoint_uses_configured_url(tmp_path, monkeypatch):
 
     monkeypatch.setattr(settings_route.two_factor_service, "fetch_worker_code", fake_fetch)
     client = TestClient(app)
+    saved = client.post("/api/settings/2fa", json={"base_url": "https://totp.example.test"})
+    assert saved.status_code == 200
     res = client.post("/api/settings/2fa/test")
     assert res.status_code == 200
     assert "123456" in res.json()["message"]
-    assert seen == [("https://2fa.jinzechen.fun", "JBSWY3DPEHPK3PXP")]
+    assert seen == [("https://totp.example.test", "JBSWY3DPEHPK3PXP")]
 
 
 def test_configure_and_view_registered_two_factor(tmp_path, monkeypatch):
@@ -82,6 +84,7 @@ def test_configure_and_view_registered_two_factor(tmp_path, monkeypatch):
     from backend.webui.app import app
 
     db.save_registered({"email": "user@example.test", "status": "activated", "session_token": "s"})
+    db.set_setting("totp_worker_url", "https://totp.example.test")
     client = TestClient(app)
 
     listing = client.get("/api/registered").json()
@@ -93,7 +96,7 @@ def test_configure_and_view_registered_two_factor(tmp_path, monkeypatch):
     results = res.json()["results"]
     payload = results["user@example.test"]
     assert payload["ok"] is True and payload["created"] is True
-    assert payload["link"] == f"https://2fa.jinzechen.fun/tok/{payload['secret']}"
+    assert payload["link"] == f"https://totp.example.test/tok/{payload['secret']}"
     assert payload["otpauth_uri"].startswith("otpauth://totp/")
     assert results["missing@example.test"]["ok"] is False
 
