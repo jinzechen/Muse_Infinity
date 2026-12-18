@@ -140,7 +140,7 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         connected = true
     }
 
-    fun setRegFilter(filter: String) {
+    fun changeRegFilter(filter: String) {
         regFilter = filter
         loadRegistered()
     }

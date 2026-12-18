@@ -484,7 +484,7 @@ private fun RegisteredTab(vm: MuseViewModel, modifier: Modifier) {
                 filters.forEach { (key, label) ->
                     FilterChip(
                         selected = vm.regFilter == key,
-                        onClick = { vm.setRegFilter(key) },
+                        onClick = { vm.changeRegFilter(key) },
                         label = { Text(label) },
                     )
                 }
