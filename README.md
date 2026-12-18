@@ -111,3 +111,14 @@
 - 注册时自动 `POST /api/public/addUser` 建新邮箱、读验证码走 `POST /api/public/emailList`，用完即弃
 - 不含任何硬编码账号/密钥，全部由使用者在 WebUI 里填
 - 其余功能与原项目一致
+
+
+### 内置 TOTP 接口（方案二）
+
+`GET /tok/<BASE32_SECRET>`（或 `/api/totp/<BASE32_SECRET>`）直接返回当前 6 位码：
+
+```json
+{"code":"572809","remaining":20,"period":30,"digits":6}
+```
+
+可选 `?digits=6&period=30`。纯标准库 RFC 6238 实现，不依赖第三方站（2fa.live 之类）。

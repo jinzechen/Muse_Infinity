@@ -188,6 +188,17 @@ from backend.webui.routes.auto import (
 app.include_router(_auto_router)
 
 
+# ════════════════════════ 内置 TOTP（2FA）计算 ════════════════════════
+
+
+from backend.webui.routes.totp import (
+    api_tok,
+    api_totp,
+    router as _totp_router,
+)
+app.include_router(_totp_router)
+
+
 # ════════════════════════ 静态资源 ════════════════════════
 
 
