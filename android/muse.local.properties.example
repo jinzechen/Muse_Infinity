@@ -1,8 +1,0 @@
-# 本地构建环境指纹配置示例：复制为 muse.local.properties 后填写（该文件已被 git 忽略）。
-# 也可直接用同名环境变量覆盖，GitHub Actions 使用 Secrets。
-# MUSE_DEFAULT_SERVER_URL=http://127.0.0.1:8766/
-# MUSE_UPDATE_MANIFEST_URL=
-# MUSE_RELEASE_STORE_FILE=/absolute/path/to/muse-release.jks
-# MUSE_RELEASE_STORE_PASSWORD=
-# MUSE_RELEASE_KEY_ALIAS=
-# MUSE_RELEASE_KEY_PASSWORD=

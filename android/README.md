@@ -1,74 +1,133 @@
-# Muse Infinity Android 客户端（纯 Kotlin 原生）
+# Muse Android
 
-本目录是 Muse Infinity 的安卓客户端工程，全部使用 Kotlin + Jetpack Compose（Material3）+ OkHttp 原生实现；**除会话/诊断页面按需在 AndroidView 中加载真实 muse.ai 网页外，不使用 WebView 作为界面框架**。界面与交互参考 Maple_Code 的工程与设计规范，并沿用其「环境指纹读取配置 → 发布构建」流程：
+面向 Muse.ai 的非官方 Android 客户端。支持 Android 8.0 及以上，与 Windows 客户端独立运行。
 
-- `app/src/main/java/com/muse/regtool/MainActivity.kt`：单 Activity 入口（`ComponentActivity` + `setContent`）
-- `MuseApp.kt`：原生 Compose 界面（概览 / 注册 / 数据 / 日志 / 设置五个标签，浅深色跟随系统）
-- `MuseViewModel.kt`：业务状态、轮询与 SSE 实时日志流
-- `ApiClient.kt`：OkHttp 直连后端 REST API，不加载网页
-- 构建配置从 **环境变量 → 本地 `muse.local.properties`（git 忽略）→ 默认值** 读取；签名材料只来自环境变量或 GitHub Actions Secrets，绝不进入仓库
-- 非敏感配置（默认服务地址、更新清单地址、提交号、是否配置签名）计算成 12 位**环境指纹**写入 `BuildConfig`，在「设置 → 关于」中显示，便于核对安装包来源
+## 功能
 
-## 支持功能
+- 多账号、独立网页登录、头像与套餐额度同步。
+- 侧栏紧凑单列/双列账号列表，应用内悬浮球快速切号；顶栏长按保留兼容捷径。
+- 网页从正常100%实际缩小至75%/50%，支持放大、复位和原生双指缩放，以及可明确退出的网页沉浸模式。
+- HTTP / HTTPS / SOCKS5 代理池与本机账号路由分流。
+- 图片 / 视频创作工作室、参考图片、独立会话、进度和本机历史。
+- 白昼 / 暗房 / 跟随系统三态外观、可调整的提示词输入框和媒体预览保存。
+- 凭据使用 Android Keystore 保护，账号、历史和生成文件保存在设备本机。
+- 密码保护的本地账号包：双向迁移 Cookie、静态代理与绑定关系，导入默认新建。
 
-- 应用名 Muse Infinity，包名 `com.muse.infinity`，蓝底白线 ∞ 无限图标
-- 会话：选择账号后在 AndroidView WebView 中注入 hatch_sess 打开真实 muse.ai 页面（人工验证码/2FA/诊断）
-- 账号：号池/注册结果、一键配置未配置 2FA、打开会话、查看凭证、删除
+## 账号与代理迁移
 
-- 概览：连接状态、邮箱/成号/已配置 2FA/邀请码余量等统计
-- 注册：单次注册、全自动批量启动/暂停/恢复/停止与状态展示
-- 数据：注册结果列表（筛选、测活、补兑、查看凭证、配置/查看 2FA、删除）；失败邮箱列表（勾选/全选、重试间隔/次数/并发/代理、批量重试与停止、进度）
-- 日志：OkHttp 实时读取 `/api/logs/stream` SSE，按级别筛选、清空
-- 设置：服务地址切换/恢复默认、2FA 配置（TOTP Worker 地址、自动配置开关、保存、测试）、邮箱配置（动态 providers 与字段、保存、测试连通性）、版本与环境指纹
+在侧栏底部点“导入导出”，选择“账号及静态代理导出”并勾选账号，设置并确认迁移密码后保存 `.muse-account` 文件。
+目标端点“导入导出”，选择“加密账号包”，输入密码、检查账号及代理预览，再确认新建；另一选项“Cookie文本”进入原文本导入流程。密码只用于本次操作，不写入配置或日志；不要在聊天中提供密码、Cookie 或代理认证。
 
-> 客户端通过 REST API 连接 Muse Infinity 后端；后端 Python 注册服务需在手机本机（默认 `http://127.0.0.1:8766/`）或局域网电脑上启动。服务地址可在「设置」中修改。
+账号与绑定的真实上游代理一起加密；共享代理在包内保留引用关系，不按名称或仅地址覆盖本机节点。
+系统网络、本机/局域地址、Cookie 属性降级和旁路策略差异会在预览说明，地址不会自动改写。
+指定代理、独立 profile 或 Cookie 写入失败时不激活账号，不改为直连。所有代理按静态配置处理。
 
-## 环境要求
+Android WebView 需要支持独立 profile 才能导入。带属性导出另外检测 Cookie 信息 API；不支持时明确标为名值降级，未知有效期不会被估算或延长。仅按已声明的 Muse URL 读取，不承诺完整浏览器存储迁移。
+“Cookie文本”每次处理一个账号的请求头，需要另选代理；它不包含原代理或完整属性，批量迁移请使用加密账号包。
+本地导入完成后仍需在网页核对真实账号与工作区，不能把写入完成当作服务端已认可登录。
 
-- JDK 17
-- Android SDK：`platforms;android-35`、`build-tools;35.0.0`
-- 使用仓库自带的 `./gradlew`（Gradle 8.11.1 Wrapper）
+## 卡片刷新、外观与网页
 
-## 本地构建
+侧栏“账号”页将当前账号完整信息卡放在顶部，其余账号按额度排序，可切换紧凑单列/双列；已用完和不可用账号默认折叠。可切换列表的额度沿各自额度栏右端排列，单列为百分比、“不限”和“待同步”保留完整字形，避免末尾笔画被裁切；微进度条、更多按钮和完整套餐展示保持原有布局。当前卡直接显示邀请码、已邀请人数/上限，以及额外额度已用量/总量。点邀请码只复制完整码，点当前卡打开网页；其他账号点按切换。更多或长按菜单可刷新、编辑、确认删除，或在“额度明细”中查看完整额度、邀请信息及成功时间，关闭后留在原处。
+
+额度、套餐、额外额度和邀请信息按账号、按字段保留上次成功值与时间。重开或断网时仍显示上次周额度，已跨重置日期的标为“旧周期”；缓存不是新的同步结果。额度明细显示额外已消耗、剩余、总口令及时间。接口 topupBalance/topupTotal 是原始整数单位，1 单位 = 25 口令，已消耗口令 = 25 ×（原始总量 − 原始余量）。只在展示时换算；缺失、矛盾、小数、非法值或超出安全整数范围时不推算消耗。仅缺失邀请上限时默认 30，明确 0 不解释为无限，未知已用次数不补 0。前台只节流刷新当前账号，暂态失败有界退避、429 遵守硬冷却，鉴权/403 保留暂停保护。
+
+邀请信息沿原账号WebView固定只读GET `/api/hatch/invite`，不需打开面板；真实`uses_remaining`与额外额度、use_count和已兑现好友数分别保存。没有邀请码时不会POST生成，也不模拟点击揭示、刮卡、领取或兑换。
+
+真实次数达到实际上限且服务端不再提供码时，卡面显示“已满”并保留实际计数，确认不可用的旧码不再用于复制；仅缺码或默认上限不推定已满。侧栏底部为代理设置、外观当前状态、开源项目和导入导出四个等宽入口；工作室仍可从“会话”页选择会话或点右上角加号新建进入，右上角加号在当前分页新建会话或添加账号。快速菜单支持独立记忆单/双列、实际后台保留状态和容量统计；账号列表在上，下方依次为“侧边栏、全屏/退出全屏、比例、主页”四个等宽入口，仅显示居中的18dp图标，保留各自的无障碍名称、按钮语义与48dp触达高度，全屏图标随进入/退出状态切换。短窗口/横屏键盘下收起辅助统计或标题，保证账号列表至少一个完整可读行，仍可滚动和点选。过期额度在单列和双列中可见标明“上次/旧周期”。“编辑账号”中的刷新使用已保存的配置，保留未保存的编辑并显示实际等待或失败结果。
+
+侧栏首次打开显示账号，之后记住上次分栏与账号锚点；快速菜单成功切换账号后，下次打开侧栏先显示该账号一次。切列不会切换账号或触发刷新。表单、操作及额度弹窗沿用当前主题。
+
+工作室底部头像独立选择本次图片/视频的生成账号，不等同全局网页切号。跨账号发送前立即保存源草稿，并按顺序复制参考图到目标会话；复制失败会恢复源会话及其界面操作目标。生成期间暂停账号/代理保存与删除，并在确认或提交前再次检查，以免管理网页账号时中断另一个账号的任务；停止或完成后恢复操作。提示从状态栏下方显示，不遮挡底部输入区。
+
+侧栏外观点按一次直接按白昼 → 暗房 → 跟随系统 → 白昼轮换，不弹选择框；图标分别为太阳、月亮和系统模式。旧用户明确选择的设置会保留，无旧设置时默认暗房。换主题重建原生界面，不主动刷新网页或中断生成。
+
+网页和工作室显示应用内账号悬浮球，画面只保留一层额度圆环与居中头像，无照片时保留首字回退，不再显示独立百分比/状态徽标、额外装饰外圈或大底盘。36dp头像环、透明48dp点击区域和主题按压反馈保留；无障碍描述继续提供账号与实际额度状态。头像与额度对应全局网页账号，独立于本次生成账号。点球打开快速切号面板并显示轻遮罩；可拖动至边缘并记住位置，旋转和键盘变化后在安全区内夹限。工作室中避让输入托盘、生成账号与发送/停止主操作，返回网页保留网页贴边位置。侧栏、模态界面、全屏媒体及应用后台时按场景隐藏或暂停触摸。球不是系统悬浮窗，不申请 SYSTEM_ALERT_WINDOW。
+
+网页顶栏“⋮”或球菜单“比例”打开缩放控制：缩小、当前百分比（点按复位100%）、放大。从正常100%可选择75%和50%，缩小后显示更多内容，而不是仅将放大后的页面退回100%。**100%为本页原生初始视口**；低于100%时临时适配布局viewport，再由原生WebView引擎绘制、命中与处理输入。复位恢复页面原metadata和该页基准；原本没有viewport或content属性的页面也恢复对应结构。无viewport宽页的100%仍是原生overview适配宽度，不强置为visualScale1。百分比显示实际倍率，按钮记录实际结果供新页使用；双指只改变当前文档，不会因打开控制面板而被重新施加偏好。历史返回/前进按各历史项保留原始基准，不会累积放大；回收恢复也保存对应历史信息。
+
+旧CSS比例升级时一次重置为原生默认100%，不与原生倍率叠乘。当前实现不注入CSS根zoom/transform，不单独缩字体或缩放整个Android View；后台生成/额度页面不接入。临时viewport适配会保留无关策略，站点后续改写优先，并加固延迟复位窗口中同一节点的恢复所有权。此加固的原始失败只在绕过控制器的同帧脚本重入中复现，普通UI可达性未证实；正常控制器门控路径已通过。页面与引擎行为仍可能限制结果，不承诺所有认证站点、桌面浏览器全等或任意倍率。未确认的比例保持未知，不把保存的偏好当成已生效结果。
+
+球菜单“全屏/退出全屏”复用可退出的网页沉浸，首次默认关闭并记住选择。沉浸只隐藏网页应用顶栏并回收其占位，不隐藏系统全部状态栏/导航栏；开关保留同一WebView，不主动reload、重建账号profile或清除表单。球菜单始终提供退出入口，返回先关面板，再退出沉浸，之后按原网页返回规则处理。“主页”打开当前账号的Muse首页，保留当前账号/代理并先保存工作室草稿。工作室/代理页保留必要操作；工作室输入框在横屏或IME下仅临时限高，不覆盖会话高度记忆，回到可用空间较大的布局后恢复。
+
+界面按提供的HTML原稿校准Inter拉丁字族与Mono语义字重、工作室标题/默认两行输入托盘/短记录顶部对齐、账号选择与耗尽状态、抽屉分组、局部图标、快切遮罩和媒体覆盖层；发送/停止图案分别15/13dp，主按钮仍36dp。保留用户已保存的输入高度，以及后续明确的四格侧栏底栏、开源入口、主题直切、浮球与沉浸等变更。中文采用Android系统CJK fallback；系统栏、fontScale与整数像素舍入属于平台适配，不声称所有设备逐像素一致。
+
+实际引擎和原生画面来自隔离API30 / Android11 / WebView83模拟器，涵盖100→75→50→100、普通/宽页、输入与命中、历史往返及恢复、沉浸、主题、浮球与所改局部界面。此前已修复的历史倍率累积/复位错误、横屏操作落屏外和球多指误开保留。合成账号/代理展示与受控本地视频只用于原生UI验证；现代MULTI_PROFILE、真实账号/代理、认证站点、实体手机与真实远端生成仍未测。HTML原稿图是浏览器参考，不是Android实拍；独立标准WebView对照也不是Chrome应用实测，不用这些证据代替未测范围。
+
+侧栏“开源项目”直接用系统外部浏览器打开固定公开仓库，不经过 Muse 账号代理，不附加账号信息。应用内不再检查、下载或安装应用更新；需要更新时，在 GitHub 仓库 Releases 手动获取 APK 并覆盖安装。旧更新偏好和下载文件不会被自动恢复、安装或清理；Android System WebView / Chrome 的兼容性提示仍保留。
+
+## 下载与安装
+
+在本仓库的 **Releases** 页面下载 `Muse-Android-<版本>-preview.apk`。
+同一签名的后续版本可覆盖安装；请勿先卸载旧版或清除数据。首次使用请打开账号，在 Muse 网页登录。
+需要语音输入时允许 Android 麦克风权限。
+
+## 独立构建
+
+本仓库已经包含网页适配脚本，不需要下载 PC 端或创建任何相邻目录。
+安装 JDK 21、Android SDK platform 35 / build-tools 35.0.0，并设置 `JAVA_HOME`、`ANDROID_HOME`。
+Gradle Wrapper 固定为 8.9，并验证分发包 SHA-256；首次构建会下载 Gradle 和依赖。
 
 ```bash
-cd android
-./gradlew :app:assembleDebug
-./gradlew :app:assembleRelease
+./gradlew :app:assembleDebug :app:lintDebug :app:writeContractCheckClasspath
+pwsh ./scripts/check-contracts.ps1
 ```
 
-APK 输出到 `app/build/outputs/apk/debug/` 与 `app/build/outputs/apk/release/`，文件名为 `MuseInfinity-v<version>.apk`。
+Windows 使用 `gradlew.bat`，或双击 `一键打包APK.cmd`。已有本机工具链会自动复用。
+本机预览签名构建：
 
-## 环境变量 / 本地配置
+```powershell
+.\build-preview.ps1
+.\scripts\package-android.ps1 -Variant preview
+```
 
-复制 `muse.local.properties.example` 为 `muse.local.properties` 后填写（该文件已忽略），或直接设置同名环境变量：
+本机构建结果在 `app/build/outputs/apk/`；整理后的 APK、许可说明和 SHA-256 文件在 `dist/`。
+本地签名保存在 `.build/preview.keystore`，请备份并保留。不要把它提交到 Git。
 
-| 变量 | 作用 |
+## 自动构建和签名
+
+`main` 提交、Pull Request 和手动运行 **Android client** 都会自动构建、运行 Java / 浏览器适配回归检查，并上传 APK。
+
+- 配置签名 Secrets 的可信构建生成 `preview` 包，后续版本保持相同签名。
+- Pull Request 及未配置签名的 Fork 生成 `debug` 包，不能直接覆盖不同签名的正式包。
+- `v*` 标签必须与 `app/build.gradle` 的 `versionName` 一致；标签构建成功后自动发布 GitHub Release。
+- 发布前同时递增 `versionCode`，Android 用它判断是否为更新版本。
+
+在 GitHub 仓库 **Settings → Secrets and variables → Actions** 配置：
+
+| Secret | 内容 |
 | --- | --- |
-| `MUSE_DEFAULT_SERVER_URL` | 默认后端地址，缺省 `http://127.0.0.1:8766/` |
-| `MUSE_UPDATE_MANIFEST_URL` | 更新清单地址（写入 BuildConfig） |
-| `MUSE_RELEASE_STORE_FILE` | 发布证书文件绝对路径 |
-| `MUSE_RELEASE_STORE_PASSWORD` | 发布证书密码 |
-| `MUSE_RELEASE_KEY_ALIAS` | 证书别名 |
-| `MUSE_RELEASE_KEY_PASSWORD` | 证书密钥密码 |
+| `ANDROID_KEYSTORE_BASE64` | 签名文件的 Base64 内容 |
+| `ANDROID_KEYSTORE_PASSWORD` | 签名文件密码 |
+| `ANDROID_KEY_ALIAS` | 签名条目的 alias |
+| `ANDROID_KEY_PASSWORD` | 私钥密码 |
 
-未提供 Release 签名时 Release 构建退回调试签名（仅用于测试分发）。非标签构建可加 `-Pmuse.buildMetadata=<短提交号>` 生成 `+<提交号>` 版本后缀。
+CI 只把签名文件临时还原到 runner 的临时目录，完成后删除；APK、源码和缓存中不会附带签名文件。
+本地也可通过 `MUSE_ANDROID_KEYSTORE`、`MUSE_ANDROID_STORE_PASSWORD`、`MUSE_ANDROID_KEY_ALIAS`、
+`MUSE_ANDROID_KEY_PASSWORD` 环境变量选择自己的签名，不必修改源码。
 
-## GitHub Actions 云端构建与发布
+```bash
+git tag v0.1.51
+git push origin v0.1.51
+```
 
-`.github/workflows/android.yml` 会自动执行：
+## 网页适配与测试
 
-1. `verify`：编译检查 + Lint + Debug 构建，上传 Debug APK 产物；
-2. `build-release`：读取签名 Secrets 构建并验证 Release APK，上传产物与 `mapping.txt`；
-3. `publish-release`：仅在推送 `v*` 标签时运行，生成 `update.json` 并创建正式 GitHub Release，附带 `MuseInfinity-v<版本>.apk`。
+网页适配器位于 `app/src/main/assets/`，由 PC 端适配器同步而来，在本仓库内独立维护。
+对应回归检查位于 `checks/`，可用 Node.js 22 及以上运行：
 
-在仓库 `Settings → Secrets and variables → Actions` 配置（可选，未配置时使用调试签名并在日志警告）：
+```bash
+node --test checks/check-observer.cjs
+node checks/check-studio.cjs
+node checks/check-original-media.cjs
+node checks/check-reference-upload.cjs
+```
 
-- `MUSE_RELEASE_KEYSTORE_BASE64`：发布证书 Base64 文本
-- `MUSE_RELEASE_STORE_PASSWORD`
-- `MUSE_RELEASE_KEY_ALIAS`
-- `MUSE_RELEASE_KEY_PASSWORD`
+## 社区致谢
 
-可选仓库变量：`MUSE_DEFAULT_SERVER_URL`、`MUSE_UPDATE_MANIFEST_URL`。
+感谢 [LINUX DO](https://linux.do/) 社区的交流与分享。本项目认可并支持 LINUX DO 社区的开源交流与互助。
 
-发布前更新 `android/app/build.gradle.kts` 的 `versionCode`/`versionName`，提交后创建与 `versionName` 一致的标签（如 `v1.0.0`）并推送，Actions 会自动构建并正式发布。
+## 许可证
+
+原创代码采用 MIT。AndroidX、Material Components 和 Gradle Wrapper 保留 Apache-2.0 许可；
+图标和 MUSE2API 相关适配保留相应 MIT 说明；Inter与JetBrains Mono字体保留 SIL OFL 1.1。详见 `NOTICE`、`THIRD_PARTY_NOTICES.md`、`LICENSES/`。

@@ -1,0 +1,152 @@
+import java.security.MessageDigest
+import java.util.Properties
+
+plugins {
+    id 'com.android.application' version '8.7.3'
+    id 'org.jetbrains.kotlin.android' version '2.0.21'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.0.21'
+}
+
+// ──────────────── Muse Infinity 环境指纹读取配置（参考 Maple_Code） ────────────────
+def localProps = new Properties()
+def localPropsFile = rootProject.file('muse.local.properties')
+if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
+
+def envOrLocal = { String name, String defValue = '' ->
+    def env = System.getenv(name)
+    if (env != null && env.trim()) return env.trim()
+    def v = localProps.getProperty(name)
+    return (v != null && v.trim()) ? v.trim() : defValue
+}
+
+def releaseStoreFile = envOrLocal('MUSE_RELEASE_STORE_FILE')
+def releaseStorePassword = envOrLocal('MUSE_RELEASE_STORE_PASSWORD')
+def releaseKeyAlias = envOrLocal('MUSE_RELEASE_KEY_ALIAS')
+def releaseKeyPassword = envOrLocal('MUSE_RELEASE_KEY_PASSWORD')
+def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it }
+def defaultServerUrl = envOrLocal('MUSE_DEFAULT_SERVER_URL', 'http://127.0.0.1:8766/')
+def buildMetadata = project.findProperty('muse.buildMetadata')?.toString()?.takeIf { it.trim() }
+if (buildMetadata != null && !(buildMetadata ==~ /[0-9A-Za-z.-]+/)) {
+    throw new GradleException('muse.buildMetadata 只能包含字母、数字、点和连字符')
+}
+def metadataSuffix = buildMetadata ? "+${buildMetadata}" : ''
+def fingerprintSource = "server=${defaultServerUrl}|metadata=${buildMetadata ?: ''}|releaseSigning=${hasReleaseSigning}"
+def envFingerprint = MessageDigest.getInstance('SHA-256').digest(fingerprintSource.getBytes('UTF-8'))
+        .collect { String.format('%02x', it) }.join('').take(12)
+logger.lifecycle("Muse Infinity Android 环境指纹=${envFingerprint} server=${defaultServerUrl} releaseSigning=${hasReleaseSigning} metadata=${buildMetadata ?: '-'}")
+
+android {
+    namespace 'com.muse.workspace.mobile'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        // 保留 Kongbai333/muse-android 的源码命名空间，安装身份属于 Muse Infinity。
+        applicationId 'com.muse.infinity'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'DEFAULT_SERVER_URL', "\"${defaultServerUrl}\""
+        buildConfigField 'String', 'BUILD_FINGERPRINT', "\"${envFingerprint}\""
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            versionNameSuffix "-debug${metadataSuffix}"
+        }
+        release {
+            versionNameSuffix metadataSuffix
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        preview {
+            initWith release
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module', 'META-INF/INDEX.LIST']
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+android.applicationVariants.all { variant ->
+    variant.outputs.all {
+        outputFileName = "MuseInfinity-v${variant.versionName}.apk"
+    }
+}
+
+// Browser adapters live in app/src/main/assets so this repository builds alone.
+def legalAssets = layout.buildDirectory.dir('generated/legalAssets')
+tasks.register('syncLegalNotices', Sync) {
+    from(rootProject.file('LICENSE'))
+    from(rootProject.file('NOTICE'))
+    from(rootProject.file('THIRD_PARTY_NOTICES.md'))
+    from(rootProject.file('LICENSES')) { into 'LICENSES' }
+    into(legalAssets.map { it.dir('legal') })
+}
+android.sourceSets.main.assets.srcDir(legalAssets)
+tasks.named('preBuild').configure { dependsOn('syncLegalNotices') }
+
+tasks.register('writeContractCheckClasspath') {
+    dependsOn('compileDebugJavaWithJavac')
+    doLast {
+        def compiler = tasks.named('compileDebugJavaWithJavac', JavaCompile).get()
+        def output = layout.buildDirectory.file('contract-check-classpath.txt').get().asFile
+        output.parentFile.mkdirs()
+        output.setText(files(compiler.destinationDirectory, compiler.classpath, android.bootClasspath).asPath, 'UTF-8')
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.webkit:webkit:1.9.0'
+    implementation 'androidx.core:core:1.9.0'
+
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+}
