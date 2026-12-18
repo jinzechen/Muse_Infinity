@@ -1,0 +1,200 @@
+name: Android Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+      - '.github/actions/setup-build/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint 与 Debug 构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+
+      - name: 校验 Kotlin 编译并构建 Debug
+        working-directory: android
+        run: ./gradlew --no-daemon --no-configuration-cache :app:lintDebug :app:assembleDebug
+
+      - name: 上传 Debug APK 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuseRegTool-Debug-APK
+          path: android/app/build/outputs/apk/debug/MuseRegTool-v*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  build-release:
+    name: 构建签名 Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+
+      # 环境指纹读取配置：签名材料只来自仓库 Secrets，不写入代码。
+      # 未配置 Secrets 时自动退回调试签名，仍可产出可安装测试包（日志会给出警告）。
+      - name: 还原发布证书与环境配置
+        env:
+          MUSE_RELEASE_KEYSTORE_BASE64: ${{ secrets.MUSE_RELEASE_KEYSTORE_BASE64 }}
+          MUSE_RELEASE_STORE_PASSWORD: ${{ secrets.MUSE_RELEASE_STORE_PASSWORD }}
+          MUSE_RELEASE_KEY_ALIAS: ${{ secrets.MUSE_RELEASE_KEY_ALIAS }}
+          MUSE_RELEASE_KEY_PASSWORD: ${{ secrets.MUSE_RELEASE_KEY_PASSWORD }}
+          MUSE_DEFAULT_SERVER_URL: ${{ vars.MUSE_DEFAULT_SERVER_URL }}
+          MUSE_UPDATE_MANIFEST_URL: ${{ vars.MUSE_UPDATE_MANIFEST_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${MUSE_DEFAULT_SERVER_URL:-}" ]]; then
+            echo "MUSE_DEFAULT_SERVER_URL=$MUSE_DEFAULT_SERVER_URL" >> "$GITHUB_ENV"
+          fi
+          if [[ -n "${MUSE_UPDATE_MANIFEST_URL:-}" ]]; then
+            echo "MUSE_UPDATE_MANIFEST_URL=$MUSE_UPDATE_MANIFEST_URL" >> "$GITHUB_ENV"
+          fi
+          if [[ -n "${MUSE_RELEASE_KEYSTORE_BASE64:-}" &&
+                -n "${MUSE_RELEASE_STORE_PASSWORD:-}" &&
+                -n "${MUSE_RELEASE_KEY_ALIAS:-}" &&
+                -n "${MUSE_RELEASE_KEY_PASSWORD:-}" ]]; then
+            printf '%s' "$MUSE_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/muse-release.jks"
+            {
+              echo "MUSE_RELEASE_STORE_FILE=$RUNNER_TEMP/muse-release.jks"
+              echo "MUSE_RELEASE_STORE_PASSWORD=$MUSE_RELEASE_STORE_PASSWORD"
+              echo "MUSE_RELEASE_KEY_ALIAS=$MUSE_RELEASE_KEY_ALIAS"
+              echo "MUSE_RELEASE_KEY_PASSWORD=$MUSE_RELEASE_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "已读取仓库配置的发布签名 Secrets。"
+          else
+            echo "::warning::未配置 MUSE_RELEASE_* 签名 Secrets，将使用调试签名构建 Release APK。"
+          fi
+
+      - name: 构建 Release 与 Debug APK
+        working-directory: android
+        run: |
+          set -euo pipefail
+          metadata_arg=()
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
+            metadata_arg=("-Pmuse.buildMetadata=${GITHUB_SHA::7}")
+          fi
+          ./gradlew --no-daemon --no-configuration-cache "${metadata_arg[@]}" :app:assembleRelease :app:assembleDebug
+
+      - name: 验证并整理 APK
+        id: apk
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          release_apks=(android/app/build/outputs/apk/release/MuseRegTool-v*.apk)
+          debug_apks=(android/app/build/outputs/apk/debug/MuseRegTool-v*.apk)
+          if [[ ${#release_apks[@]} -ne 1 || ${#debug_apks[@]} -ne 1 ]]; then
+            echo "::error::APK 数量异常 release=${#release_apks[@]} debug=${#debug_apks[@]}"
+            exit 1
+          fi
+          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$apksigner_path" verify "${release_apks[0]}"
+          version_name="$(jq -r '.elements[0].versionName' android/app/build/outputs/apk/release/output-metadata.json)"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version_name" ]]; then
+            echo "::error::标签 $GITHUB_REF_NAME 与 versionName $version_name 不一致，请先修改 android/app/build.gradle.kts 的 versionName/versionCode。"
+            exit 1
+          fi
+          mkdir -p dist-android
+          cp "${release_apks[0]}" "dist-android/MuseRegTool-v${version_name}.apk"
+          cp "${release_apks[0]}" "dist-android/MuseRegTool-latest.apk"
+          cp "${debug_apks[0]}" "dist-android/MuseRegTool-debug-${GITHUB_SHA::7}.apk"
+          echo "version=${version_name}" >> "$GITHUB_OUTPUT"
+          ls -lh dist-android
+
+      - name: 上传 Release APK 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuseRegTool-Release-APK
+          path: |
+            dist-android/MuseRegTool-v${{ steps.apk.outputs.version }}.apk
+            dist-android/MuseRegTool-latest.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: 上传混淆映射
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-mapping-${{ github.sha }}
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  publish-release:
+    name: 发布 Android 版本
+    needs: build-release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 下载 Release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MuseRegTool-Release-APK
+          path: dist-android
+
+      - name: 生成更新清单 update.json
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION_NUM="${VERSION#v}"
+          APK_PATH="dist-android/MuseRegTool-v${VERSION_NUM}.apk"
+          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          cert_sha256=""
+          if [[ -n "$apksigner_path" ]]; then
+            cert_sha256="$("$apksigner_path" verify --print-certs "$APK_PATH" \
+              | sed -nE 's/^(Signer #1|V[234](\.[0-9]+)? Signer):? certificate SHA-256 digest: //p' | head -n 1 || true)"
+          fi
+          jq -n \
+            --arg version "$VERSION_NUM" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/MuseRegTool-v${VERSION_NUM}.apk" \
+            --argjson size "$(stat -c %s "$APK_PATH")" \
+            --arg sha256 "$(sha256sum "$APK_PATH" | cut -d ' ' -f 1)" \
+            --arg cert "$cert_sha256" \
+            '{version: $version, url: $url, size: $size, sha256: $sha256, signing_cert_sha256: $cert}' \
+            > dist-android/update.json
+          cat dist-android/update.json
+
+      - name: 创建正式 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Muse Reg Tool ${{ github.ref_name }}
+          body_path: docs/release-notes.md
+          files: |
+            dist-android/MuseRegTool-v*.apk
+            dist-android/update.json
+          draft: false
+          prerelease: false
+          make_latest: true
