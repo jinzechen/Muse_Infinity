@@ -25,7 +25,8 @@ def releaseKeyAlias = envOrLocal('MUSE_RELEASE_KEY_ALIAS')
 def releaseKeyPassword = envOrLocal('MUSE_RELEASE_KEY_PASSWORD')
 def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it }
 def defaultServerUrl = envOrLocal('MUSE_DEFAULT_SERVER_URL', 'http://127.0.0.1:8766/')
-def buildMetadata = project.findProperty('muse.buildMetadata')?.toString()?.takeIf { it.trim() }
+def metadataRaw = project.findProperty('muse.buildMetadata')?.toString()
+def buildMetadata = (metadataRaw != null && metadataRaw.trim()) ? metadataRaw.trim() : null
 if (buildMetadata != null && !(buildMetadata ==~ /[0-9A-Za-z.-]+/)) {
     throw new GradleException('muse.buildMetadata 只能包含字母、数字、点和连字符')
 }
