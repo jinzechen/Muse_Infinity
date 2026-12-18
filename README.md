@@ -96,3 +96,18 @@
 - [duwqijlk/muse-protocol](https://github.com/duwqijlk/muse-protocol)：上游注明的纯 HTTP 协议实现与研究来源。
 
 本项目延续原始代码的 [AGPL-3.0 许可证](LICENSE)。请遵守目标站点服务条款及适用法律，仅对自己有权使用的邮箱和账号进行操作。
+
+
+## 二创说明（Cloud Mail 自建邮箱 provider）
+
+本仓库是在 [gujiangjiang/muse-reg-tool](https://github.com/gujiangjiang/muse-reg-tool) 基础上做的二次创作，新增了对自部署 **Cloud Mail**（[maillab/cloud-mail](https://github.com/maillab/cloud-mail)）无限邮箱的支持：
+
+- 新增 provider `cloud_mail`：`backend/mail/providers/cloud_mail.py`
+- WebUI「邮箱配置」里选择「Cloud Mail（自建邮箱）」，填写 4 项即可：
+  - 站点地址（如 `https://mail.example.com`，自动拼 `/api`）
+  - 管理员邮箱（Wrangler 配置里的 `admin`）
+  - 管理员密码
+  - 收件域名（已配 catch-all 的域名）
+- 注册时自动 `POST /api/public/addUser` 建新邮箱、读验证码走 `POST /api/public/emailList`，用完即弃
+- 不含任何硬编码账号/密钥，全部由使用者在 WebUI 里填
+- 其余功能与原项目一致
