@@ -1,2 +1,4 @@
-# WebView 客户端入口由 AndroidManifest 引用；保留 Activity 类名避免被裁剪。
--keep class com.muse.regtool.MainActivity { *; }
+# 保持 OkHttp / Kotlin 序列化相关的常见反射结构（当前只用到 org.json，此处为发布裁剪兜底）
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-keepattributes *Annotation*, InnerClasses, Signature, Exceptions

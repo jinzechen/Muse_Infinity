@@ -11,7 +11,7 @@
 - **自建 Cloud Mail 邮箱**：延续上一版 `cloud_mail` provider，注册时自动创建邮箱并读取验证码；失败重试会复用原邮箱地址。
 - **教程与帮助**：保留原有全部指南并新增零基础总览、完整名词解释、2FA 配置、失败邮箱与运行日志、Cloud Mail 指南；README、使用指南与内置帮助同步更新。
 - **规则更新**：Muse 官方已调整新号邀请规则，不再提供“邀请 30 人增加 token”的旧奖励；邀请码默认按 1 次可用计算，请以官方当前规则和实际返回为准。
-- **Android APK（纯 Kotlin）**：`android/` 工程使用 Kotlin 编写，参考 Maple_Code 的环境指纹读取配置发布流程：默认服务地址、更新清单、签名配置从环境变量或本地忽略文件读取，非敏感配置生成环境指纹写入构建产物；GitHub Actions 自动校验、构建 Debug/Release APK，推送 `v*` 标签时自动生成 `update.json` 并创建正式 Release。首次打开默认连接本机服务 `http://127.0.0.1:8766/`；连不上时可在错误页修改服务地址（例如局域网电脑地址）。APK 是控制台客户端，后端注册服务需在电脑或运行环境中启动。
+- **Android APK（纯 Kotlin）**：`android/` 工程使用纯 Kotlin + Jetpack Compose（Material3）+ OkHttp 原生实现（不使用 WebView），参考 Maple_Code 的环境指纹读取配置发布流程：默认服务地址、更新清单、签名配置从环境变量或本地忽略文件读取，非敏感配置生成环境指纹写入构建产物；GitHub Actions 自动校验、构建 Debug/Release APK，推送 `v*` 标签时自动生成 `update.json` 并创建正式 Release。默认连接本机服务 `http://127.0.0.1:8766/`；可在「设置」中修改服务地址（例如局域网电脑地址）。APK 是控制台客户端，后端注册服务需在电脑或运行环境中启动。
 
 ## 安装使用
 

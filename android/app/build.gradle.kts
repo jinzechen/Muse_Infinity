@@ -2,12 +2,13 @@ import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 // ──────────────── 环境指纹读取配置（参考 Maple_Code 发布流程） ────────────────
-// 构建配置优先级：环境变量 → 本地忽略文件 muse.local.properties → 默认值。
+// 优先级：环境变量 → 本地忽略文件 muse.local.properties → 默认值。
 // 证书和密码永远不进仓库；只把非敏感指纹写入 BuildConfig 便于确认构建环境。
 val localProps = Properties().apply {
     val file = rootProject.file("muse.local.properties")
@@ -50,7 +51,6 @@ val envFingerprint = sha256Short(
     ).joinToString("|")
 )
 
-// 构建时输出环境摘要（不包含任何密码/密钥内容）
 logger.lifecycle(
     "Muse Android 构建环境指纹=$envFingerprint server=$defaultServerUrl " +
         "updateManifest=${updateManifestUrl.ifBlank { "(未配置)" }} releaseSigning=$hasReleaseSigning metadata=${buildMetadata ?: "-"}"
@@ -110,7 +110,14 @@ android {
     }
 
     buildFeatures {
+        compose = true
         buildConfig = true
+    }
+
+    packaging {
+        resources {
+            excludes += setOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module")
+        }
     }
 
     lint {
@@ -119,7 +126,6 @@ android {
     }
 }
 
-// AGP 8.7 通过 applicationVariants 重命名输出文件。
 android.applicationVariants.all {
     val variantVersionName = versionName
     outputs.all {
@@ -129,4 +135,16 @@ android.applicationVariants.all {
 }
 
 dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.android)
 }

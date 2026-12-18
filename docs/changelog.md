@@ -11,7 +11,7 @@
 - 新增全局实时运行日志（`log_bus.py`、`/api/logs`、`/api/logs/stream`）与前端右下角实时日志窗口；新增失败邮箱批量重试（`failed_retry.py`、`/api/failed-emails*`）与页面，支持复用原邮箱地址反复重试直到成功或停止。
 - 界面按 Apple Design 规范重构语义色/暗色主题、底部标签导航与卡片式移动端列表，注册页/注册结果页在窄屏无需横向拖动；新增零基础教程 `docs/tutorial.md`、扩展内置帮助与名词解释。
 - 按 Muse 新规调整邀请码默认可用次数为 1，移除“1 裂变 30 / 最多 30 次”等旧说明；文档与示例改用通用占位域名，不包含任何个人账号或域名。
-- 新增 `android/` WebView APK 客户端工程与 `.github/workflows/android.yml`（推送 main 构建 APK，推送 `v*` 标签自动创建 Release 并附带 APK）；新增 `docs/release-notes.md` 通用发布说明。
+- 新增 `android/` 纯 Kotlin + Jetpack Compose（Material3）+ OkHttp 原生客户端工程（不使用 WebView），包含概览、注册、数据（注册结果/失败重试）、实时日志、设置（服务地址/2FA/邮箱配置）原生界面；新增 `gradle/libs.versions.toml`、Gradle Wrapper、环境指纹读取配置与签名 Secrets 回退、`.github/actions/setup-build`、`.github/workflows/android.yml`（推送 main 校验并构建 APK，推送 `v*` 标签自动生成 update.json 并创建正式 Release）；新增 `docs/release-notes.md` 通用发布说明。
 - 离线验收：Python 196 项测试、Node 29 项前端测试通过，生产前端构建与 Android APK 构建通过；使用临时数据库与 mock，未发起真实注册请求。
 
 ## 待发布：架构重构

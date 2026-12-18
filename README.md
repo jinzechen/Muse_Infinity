@@ -126,5 +126,5 @@
 - 如需调整 Worker 地址，直接在同一页面修改并保存即可；本版本已移除之前的本地 `/tok` 接口。
 - **实时运行日志**：任意页面右下角悬浮按钮打开实时窗口，查看后端每一步动作、阶段、接口状态与错误。
 - **失败邮箱批量重试**：「失败邮箱」页勾选/全选失败邮箱，设置重试间隔、最大次数（0=直到成功）、并发和代理后批量重新执行，可随时停止。
-- **Android APK（纯 Kotlin + 环境指纹构建）**：`android/` 为纯 Kotlin 编写的独立 WebView 客户端工程，参考 Maple_Code 的「环境指纹读取配置 → 发布构建」：默认服务地址、更新清单、签名材料从环境变量或本地忽略文件 `muse.local.properties` 读取，非敏感配置生成 12 位环境指纹写入 BuildConfig 并在设置/错误页显示；不写任何证书或密码进仓库。默认连接 `http://127.0.0.1:8766/`，连接失败页面可修改服务地址。GitHub Actions 工作流 `.github/workflows/android.yml` 自动校验并构建 Debug/Release APK，推送 `v*` 标签时自动生成 `update.json` 并创建正式 Release；详见 [android/README.md](android/README.md)。APK 是控制台客户端，Python 注册后端需在电脑或运行环境中启动。
+- **Android APK（纯 Kotlin + 环境指纹构建）**：`android/` 为纯 Kotlin + Jetpack Compose（Material3）+ OkHttp 原生客户端工程（不使用 WebView），参考 Maple_Code 的「环境指纹读取配置 → 发布构建」：默认服务地址、更新清单、签名材料从环境变量或本地忽略文件 `muse.local.properties` 读取，非敏感配置生成 12 位环境指纹写入 BuildConfig 并在设置/错误页显示；不写任何证书或密码进仓库。默认连接 `http://127.0.0.1:8766/`，可在「设置」中修改服务地址。GitHub Actions 工作流 `.github/workflows/android.yml` 自动校验并构建 Debug/Release APK，推送 `v*` 标签时自动生成 `update.json` 并创建正式 Release；详见 [android/README.md](android/README.md)。APK 是控制台客户端，Python 注册后端需在电脑或运行环境中启动。
 - **规则提示**：Muse 官方新号规则已调整，旧的「邀请 30 人增加 token」奖励已取消，邀请码默认按 1 次可用计算，请以官方当前规则与返回结果为准。
