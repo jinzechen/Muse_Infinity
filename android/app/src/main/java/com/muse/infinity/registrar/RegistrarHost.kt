@@ -17,7 +17,7 @@ object RegistrarHost {
     @JvmStatic
     fun createBackendView(context: Context): View {
         val view = ComposeView(context)
-        view.setContent { RegistrarApp(initialTab = 3) }
+        view.setContent { BackendConsoleApp() }
         return view
     }
 }

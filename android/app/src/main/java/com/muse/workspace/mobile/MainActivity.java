@@ -187,7 +187,14 @@ public final class MainActivity extends AppCompatActivity implements MuseWeb.Hos
             @Override public void imported() { importedAccounts(); }
             @Override public void notice(String text) { message(text); }
         });
-        com.muse.infinity.registrar.RegistrarBridge.setListener(this::importBundleFromRegistrar);
+        com.muse.infinity.registrar.RegistrarBridge.setListener(new com.muse.infinity.registrar.RegistrarBridge.Listener() {
+            @Override public void importBundle(String content, String passphrase, com.muse.infinity.registrar.RegistrarBridge.ImportCallback callback) {
+                importBundleFromRegistrar(content, passphrase, callback);
+            }
+            @Override public void openRegisteredAccount(String email) {
+                MainActivity.this.openRegisteredAccount(email);
+            }
+        });
         if (state != null) {
             screen = Math.max(STUDIO, Math.min(REGISTRAR, state.getInt("screen", STUDIO)));
             video = state.getBoolean("video");
@@ -689,9 +696,20 @@ public final class MainActivity extends AppCompatActivity implements MuseWeb.Hos
         showScreen(REGISTRAR);
     }
 
-    private void importBundleFromRegistrar(String content, String passphrase) {
-        if (transferUi == null || !ready || closing) { message("账号模块未就绪，请稍后重试。"); return; }
-        transferUi.importRegisteredBundle(content, passphrase.toCharArray());
+    private void importBundleFromRegistrar(String content, String passphrase, com.muse.infinity.registrar.RegistrarBridge.ImportCallback callback) {
+        if (transferUi == null || !ready || closing) { message("账号模块未就绪，请稍后重试。"); if (callback != null) callback.onDone(false); return; }
+        transferUi.importRegisteredBundle(content, passphrase.toCharArray(), callback);
+    }
+
+    private void openRegisteredAccount(String email) {
+        if (email == null || email.isEmpty()) return;
+        for (AccountStore.Account account : accounts.all()) {
+            if (account.name != null && account.name.equalsIgnoreCase(email)) {
+                switchQuickAccount(account);
+                return;
+            }
+        }
+        message("未在账号列表找到 " + email);
     }
 
     @Override public void createStudioSession() { newStudioSession(); }

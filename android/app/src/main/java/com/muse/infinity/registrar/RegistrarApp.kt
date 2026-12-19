@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -122,30 +123,20 @@ private val DarkColors = darkColorScheme(
 
 private data class TabItem(val label: String, val icon: String)
 
-private val Tabs = listOf(
-    TabItem("会话", "◎"),
-    TabItem("账号", "▤"),
-    TabItem("注册机", "▦"),
-    TabItem("后端", "▣"),
-    TabItem("设置", "⚙"),
+private data class MainTab(val label: String, val icon: String)
+
+private val MainTabs = listOf(
+    MainTab("概览", "▦"),
+    MainTab("注册", "＋"),
+    MainTab("数据", "☰"),
+    MainTab("资源", "▤"),
+    MainTab("日志", "▥"),
+    MainTab("设置", "⚙"),
 )
 
 @Composable
-fun RegistrarApp(vm: MuseViewModel = viewModel(), initialTab: Int = 0) {
+private fun MuseTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val snackbarHostState = remember { SnackbarHostState() }
-    var tab by rememberSaveable { mutableStateOf(initialTab.coerceIn(0, Tabs.lastIndex)) }
-    LaunchedEffect(initialTab) { tab = initialTab.coerceIn(0, Tabs.lastIndex) }
-    var selectedAccount by rememberSaveable { mutableStateOf("") }
-
-    LaunchedEffect(vm.message) {
-        val msg = vm.message
-        if (!msg.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(msg)
-            vm.message = null
-        }
-    }
-
     val museFont = FontFamily(
         Font(MuseR.font.inter_regular, FontWeight.Normal),
         Font(MuseR.font.inter_medium, FontWeight.Medium),
@@ -173,78 +164,82 @@ fun RegistrarApp(vm: MuseViewModel = viewModel(), initialTab: Int = 0) {
                 labelSmall = base.labelSmall.copy(fontFamily = museFont),
             )
         },
-    ) {
+    ) { content() }
+}
+
+/** 注册机内容：直接嵌入宿主 MainActivity，不打开新窗口、不显示独立底部导航；会话/账号由原生 Muse 界面负责。 */
+@Composable
+fun RegistrarApp(vm: MuseViewModel = viewModel(), initialTab: Int = 0) {
+    MuseTheme {
+        val snackbarHostState = remember { SnackbarHostState() }
+        var tab by rememberSaveable { mutableStateOf(initialTab.coerceIn(0, MainTabs.lastIndex)) }
+        LaunchedEffect(initialTab) { tab = initialTab.coerceIn(0, MainTabs.lastIndex) }
+        LaunchedEffect(vm.message) {
+            val msg = vm.message
+            if (!msg.isNullOrBlank()) { snackbarHostState.showSnackbar(msg); vm.message = null }
+        }
+        LaunchedEffect(tab) {
+            when (tab) {
+                0 -> vm.refreshStats()
+                1 -> vm.loadRegistered()
+                2 -> { vm.loadRegistered(); vm.loadFailed() }
+                3 -> {
+                    vm.loadPooledProviders(); vm.loadAccounts(); vm.loadInvites()
+                    vm.loadProxyPool(); vm.loadRuns()
+                }
+                5 -> { vm.loadTwoFactor(); vm.loadMailConfig() }
+            }
+        }
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                TopAppBar(
-                    title = { Text(Tabs[tab].label, fontWeight = FontWeight.SemiBold) },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                    actions = {
-                        Text(
-                            if (vm.connected) "● 已连接" else "● 未连接",
-                            color = if (vm.connected) Color(0xFF34C759) else MaterialTheme.colorScheme.outline,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(end = 12.dp),
-                        )
-                    },
-                )
-            },
-            bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    Tabs.forEachIndexed { index, item ->
-                        NavigationBarItem(
-                            selected = tab == index,
-                            onClick = {
-                                tab = index
-                                if (index == 1) vm.loadRegistered()
-                                if (index == 2) vm.refreshStats()
-                                if (index == 4) {
-                                    vm.loadTwoFactor()
-                                    vm.loadMailConfig()
-                                }
-                            },
-                            icon = { Text(item.icon, fontSize = 18.sp) },
-                            label = { Text(item.label, fontSize = 11.sp) },
-                        )
-                    }
-                }
-            },
             snackbarHost = { SnackbarHost(snackbarHostState) },
         ) { padding ->
-            androidx.compose.foundation.layout.Box(Modifier.padding(padding).fillMaxSize()) {
-                when (tab) {
-                    0 -> SessionScreen(
-                        vm = vm,
-                        selectedEmail = selectedAccount,
-                        onSelect = { selectedAccount = it },
+            Column(Modifier.padding(padding).fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("注册机", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(
+                        if (vm.connected) "● 已连接" else "● 未连接",
+                        color = if (vm.connected) Color(0xFF34C759) else MaterialTheme.colorScheme.outline,
+                        fontSize = 12.sp,
                     )
-                    1 -> AccountsScreen(vm) { email ->
-                        selectedAccount = email
-                        tab = 0
+                }
+                ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp, containerColor = MaterialTheme.colorScheme.background) {
+                    MainTabs.forEachIndexed { index, item ->
+                        Tab(selected = tab == index, onClick = { tab = index }, text = { Text(item.label, fontSize = 13.sp) })
                     }
-                    2 -> MachineScreen(vm)
-                    3 -> BackendConsoleScreen(vm)
-                    4 -> SettingsScreen(vm)
+                }
+                Box(Modifier.weight(1f)) {
+                    when (tab) {
+                        0 -> DashboardScreen(vm)
+                        1 -> RegisterScreen(vm)
+                        2 -> DataScreen(vm)
+                        3 -> ResourcesScreen(vm)
+                        4 -> LogsScreen(vm)
+                        5 -> SettingsScreen(vm)
+                    }
                 }
             }
         }
-
         if (vm.dialogVisible) {
             AlertDialog(
                 onDismissRequest = { vm.dialogVisible = false },
                 confirmButton = { TextButton(onClick = { vm.dialogVisible = false }) { Text("关闭") } },
                 title = { Text(vm.dialogTitle, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) },
                 text = {
-                    SelectionContainer {
-                        Text(vm.dialogContent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                    }
+                    SelectionContainer { Text(vm.dialogContent, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
                 },
             )
         }
     }
+}
+
+/** 后端网页控制台：在宿主内嵌 WebView 直接打开本机/局域网后端，不跳外部浏览器、不另开窗口。 */
+@Composable
+fun BackendConsoleApp(vm: MuseViewModel = viewModel()) {
+    MuseTheme { BackendConsoleScreen(vm) }
 }
 
 @Composable
@@ -272,8 +267,13 @@ private fun BackendConsoleScreen(vm: MuseViewModel) {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.databaseEnabled = true
-                    settings.loadWithOverviewMode = true
-                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = false
+                    settings.useWideViewPort = false
+                    settings.textZoom = 100
+                    settings.setSupportZoom(false)
+                    settings.builtInZoomControls = false
+                    settings.displayZoomControls = false
+                    settings.cacheMode = WebSettings.LOAD_DEFAULT
                     settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                     webViewClient = WebViewClient()
                     webChromeClient = WebChromeClient()
@@ -323,146 +323,6 @@ private fun MachineScreen(vm: MuseViewModel) {
                 2 -> DataScreen(vm)
                 3 -> ResourcesScreen(vm)
                 4 -> LogsScreen(vm)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SessionScreen(vm: MuseViewModel, selectedEmail: String, onSelect: (String) -> Unit) {
-    if (selectedEmail.isBlank()) {
-        Column(Modifier.fillMaxSize().padding(12.dp)) {
-            SectionCard("会话 · 打开 Muse 网页") {
-                Text("选择一个账号，在独立网页视图里打开真实 muse.ai 页面（登录态由该账号 hatch_sess Cookie 提供）。", fontSize = 13.sp)
-                ActionRow { Btn("刷新账号列表", { vm.loadRegistered() }) }
-            }
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (vm.registered.isEmpty()) item { Text("暂无账号，请先在「注册机」注册或到「账号」刷新。", color = MaterialTheme.colorScheme.outline, fontSize = 13.sp) }
-                items(vm.registered, key = { it.optString("email") }) { row ->
-                    val email = row.optString("email")
-                    SectionCard {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(email, fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text(statusText(row.optString("status")), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Btn("打开网页", { onSelect(email) }, primary = true)
-                        }
-                    }
-                }
-            }
-        }
-        return
-    }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(selectedEmail, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Btn("返回列表", { onSelect("") })
-        }
-        AccountBrowser(vm, selectedEmail, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun AccountBrowser(vm: MuseViewModel, email: String, modifier: Modifier = Modifier) {
-    var detail by remember(email) { mutableStateOf<JSONObject?>(null) }
-    var loading by remember(email) { mutableStateOf(true) }
-    LaunchedEffect(email) {
-        loading = true
-        detail = vm.fetchAccountDetail(email)
-        loading = false
-    }
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        if (loading) {
-            CircularProgressIndicator()
-        } else if (detail == null) {
-            Text("读取账号信息失败，请检查后端连接。", color = MaterialTheme.colorScheme.error)
-        } else {
-            val rawHeader = detail!!.optString("cookie_header").trim()
-            val sessionToken = detail!!.optString("session_token").trim()
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.databaseEnabled = true
-                        settings.loadWithOverviewMode = true
-                        settings.useWideViewPort = true
-                        settings.setSupportZoom(false)
-                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                        settings.userAgentString = settings.userAgentString + " MuseInfinity/1.0"
-                        webViewClient = WebViewClient()
-                        webChromeClient = WebChromeClient()
-                        val cookies = CookieManager.getInstance()
-                        cookies.setAcceptCookie(true)
-                        cookies.setAcceptThirdPartyCookies(this, true)
-                        val cookieValue = when {
-                            rawHeader.contains("=") -> rawHeader
-                            sessionToken.isNotBlank() -> "hatch_sess=$sessionToken"
-                            else -> ""
-                        }
-                        if (cookieValue.isNotBlank()) {
-                            cookies.setCookie(
-                                "https://muse.ai",
-                                cookieValue,
-                                object : ValueCallback<Boolean> {
-                                    override fun onReceiveValue(value: Boolean?) {
-                                        cookies.flush()
-                                        loadUrl("https://muse.ai/")
-                                    }
-                                },
-                            )
-                        } else {
-                            loadUrl("https://muse.ai/")
-                        }
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun AccountsScreen(vm: MuseViewModel, onOpenSession: (String) -> Unit) {
-    LaunchedEffect(Unit) { vm.loadRegistered() }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            SectionCard("账号 · 号池与注册结果") {
-                Text("共 ${vm.registered.size} 个账号；打开会话可进入真实 muse.ai 网页，用于人工验证码、2FA 绑定/验证与排查。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ActionRow {
-                    Btn("刷新", { vm.loadRegistered() })
-                    Btn("同步注册结果到账号", { vm.importAllRegisteredToMuse() }, primary = true)
-                    Btn("一键配置未配置 2FA", { vm.configureAll2fa() })
-                }
-            }
-        }
-        if (vm.registered.isEmpty()) {
-            item { Text("暂无账号", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.outline) }
-        }
-        items(vm.registered, key = { it.optString("email") }) { row ->
-            val email = row.optString("email")
-            val has2fa = row.optInt("has_2fa") == 1 || row.optBoolean("has_2fa")
-            SectionCard {
-                Text(email, fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Badge(statusText(row.optString("status")), statusColor(row.optString("status")))
-                    if (has2fa) Badge("已配置 2FA", Color(0xFF34C759)) else Badge("未配置 2FA", Color(0xFF8E8E93))
-                }
-                ActionRow {
-                    Btn("打开会话网页", { onOpenSession(email) }, primary = true)
-                    Btn(if (has2fa) "查看 2FA" else "配置 2FA", { if (has2fa) vm.view2fa(email) else vm.configure2fa(email) })
-                    Btn("查看凭证", { vm.viewCredential(email) })
-                    Btn("删除", { vm.deleteRegistered(email) })
-                }
             }
         }
     }
@@ -652,6 +512,91 @@ private fun StatBox(label: String, value: Int, modifier: Modifier = Modifier) {
     }
 }
 
+// ──────────────────────────── 注册进度条 ────────────────────────────
+
+private val STEP_LABELS = listOf("准备启动", "发送验证码", "校验验证码", "创建账号", "激活完成")
+
+private fun stepOfStage(stage: String): Int = when (stage) {
+    "starting", "started", "initialized", "ip_check", "bootstrap", "restart" -> 1
+    "send_otp" -> 2
+    "wait_otp", "confirm_otp", "two_factor" -> 3
+    "completion" -> 4
+    "session_bootstrap", "accept_tos", "redeem", "own_code", "done" -> 5
+    else -> 0
+}
+
+@Composable
+private fun RegisterStepper(vm: MuseViewModel) {
+    val stage = vm.singleStage
+    val finished = stage == "done"
+    val failed = vm.singleFailed
+    val currentStep = stepOfStage(stage).coerceIn(0, 5)
+    val brightGreen = Color(0xFF32D74B)
+    val pendingGray = MaterialTheme.colorScheme.outline
+    val failRed = Color(0xFFFF453A)
+    val accent = MaterialTheme.colorScheme.primary
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            STEP_LABELS.forEachIndexed { idx, label ->
+                val step = idx + 1
+                val done = finished || step < currentStep
+                val isCurrent = !finished && !failed && step == currentStep
+                val isFailedStep = failed && step == currentStep
+                val circleColor = when {
+                    done -> brightGreen
+                    isFailedStep -> failRed
+                    isCurrent -> accent
+                    else -> pendingGray
+                }
+                val textColor = when {
+                    done -> brightGreen
+                    isFailedStep -> failRed
+                    isCurrent -> accent
+                    else -> pendingGray
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (done || isCurrent || isFailedStep) circleColor else Color.Transparent,
+                        border = if (done || isCurrent || isFailedStep) null else androidx.compose.foundation.BorderStroke(1.5.dp, pendingGray),
+                    ) {
+                        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                step.toString(),
+                                color = if (done || isCurrent || isFailedStep) Color.White else pendingGray,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(label, fontSize = 10.sp, color = textColor, maxLines = 1)
+                }
+                if (idx < STEP_LABELS.lastIndex) {
+                    Box(
+                        Modifier.weight(0.55f).height(2.dp).padding(bottom = 18.dp),
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter),
+                            color = if (finished || step < currentStep) brightGreen else pendingGray,
+                        ) {}
+                    }
+                }
+            }
+        }
+        if (failed && currentStep > 0) {
+            Text("第 $currentStep 步失败：${vm.stageLabel(stage)}", fontSize = 11.sp, color = failRed, modifier = Modifier.padding(top = 4.dp))
+        } else if (finished) {
+            Text("5 步全部完成（亮绿色）", fontSize = 11.sp, color = brightGreen, modifier = Modifier.padding(top = 4.dp))
+        } else if (stage.isNotBlank()) {
+            Text("当前：第 ${currentStep.coerceAtLeast(1)} 步 · ${vm.stageLabel(stage)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
 // ──────────────────────────── 注册 ────────────────────────────
 
 @Composable
@@ -682,7 +627,8 @@ private fun RegisterScreen(vm: MuseViewModel) {
             if (vm.singleStatus.isNotBlank()) {
                 Text(vm.singleStatus, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("提示：出现人工验证码/二次认证时，需要在本机网页端完成输入。", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
+            RegisterStepper(vm)
+            Text("提示：出现人工验证码/二次认证时，可在「后端」页或网页端完成输入。", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
         }
 
         SectionCard("全自动批量") {
@@ -734,6 +680,10 @@ private fun RegisteredTab(vm: MuseViewModel, modifier: Modifier) {
     val selected = remember { mutableStateListOf<String>() }
     var showImport by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val visibleRows = vm.registered.filter {
+        search.isBlank() || it.optString("email").contains(search.trim(), ignoreCase = true)
+    }
     LaunchedEffect(vm.registered.size) {
         val valid = vm.registered.map { it.optString("email") }.toSet()
         selected.removeAll { it !in valid }
@@ -749,19 +699,25 @@ private fun RegisteredTab(vm: MuseViewModel, modifier: Modifier) {
                     Btn("刷新", { vm.loadRegistered() })
                     Btn("测活本页", { vm.checkLive(vm.registered.map { it.optString("email") }) })
                     Btn("一键配置 2FA", { vm.configureAll2fa() })
-                    Btn("同步到 Muse 账号", { vm.importAllRegisteredToMuse() })
+                    Btn("同步全部到账号", { vm.importAllRegisteredToMuse() })
                 }
             }
             item {
                 ActionRow {
-                    Btn("导入 Muse 安卓", { showImport = true }, primary = true)
-                    Btn("全选 / 取消", {
-                        val all = vm.registered.map { it.optString("email") }
-                        if (selected.size == all.size && all.isNotEmpty()) selected.clear()
-                        else { selected.clear(); selected.addAll(all) }
+                    Btn("全选当前 (${visibleRows.size})", {
+                        val all = visibleRows.map { it.optString("email") }
+                        if (all.isNotEmpty() && selected.containsAll(all)) selected.removeAll(all.toSet())
+                        else selected.addAll(all.filter { it !in selected })
                     })
+                    Btn("同步选中到账号 (${selected.size})",
+                        { vm.importRegisteredListToMuse(selected.toList()) },
+                        primary = true, enabled = selected.isNotEmpty())
                     Btn("导出选中 Muse 包 (${selected.size})", { showExport = true }, enabled = selected.isNotEmpty())
+                    Btn("导入 Muse 安卓", { showImport = true })
                 }
+            }
+            item {
+                Field("搜索邮箱", search, { search = it })
             }
             item {
                 val filters = listOf(
@@ -781,10 +737,10 @@ private fun RegisteredTab(vm: MuseViewModel, modifier: Modifier) {
                     }
                 }
             }
-            if (vm.registered.isEmpty()) {
-                item { Text("暂无注册结果", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.outline) }
+            if (visibleRows.isEmpty()) {
+                item { Text(if (vm.registered.isEmpty()) "暂无注册结果" else "没有匹配的账号", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.outline) }
             }
-            items(vm.registered, key = { it.optString("email") }) { row ->
+            items(visibleRows, key = { it.optString("email") }) { row ->
                 val email = row.optString("email")
                 RegisteredCard(
                     vm, row,
@@ -827,7 +783,8 @@ private fun RegisteredCard(vm: MuseViewModel, row: JSONObject, checked: Boolean,
             )
             Btn("测活", { vm.checkLive(listOf(email)) })
             Btn("补兑", { vm.redeemOne(email) })
-            Btn("导入到账号", { vm.importRegisteredToMuse(email) })
+            Btn("同步到账号", { vm.importRegisteredToMuse(email) })
+            Btn("同步并打开", { vm.importRegisteredToMuse(email, openAfter = true) })
             Btn("导出凭据", {
                 scope.launch {
                     try {

@@ -22,6 +22,7 @@ import androidx.webkit.ProfileStore;
 import androidx.webkit.WebViewFeature;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import com.muse.infinity.registrar.RegistrarBridge;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -65,6 +66,8 @@ final class AccountTransferUi {
         AlertDialog progress;
         TextView status;
         boolean locked;
+        boolean silent;
+        RegistrarBridge.ImportCallback callback;
     }
     private static final class ExportRow {
         final String ref,name,proxyRef;
@@ -211,10 +214,12 @@ final class AccountTransferUi {
     }
 
     /** 内置导入：注册机注册成功后把导出的 .muse-account 内容直接写入账号（不走文件选择与预览弹窗）。 */
-    void importRegisteredBundle(String content,char[] phrase){
-        if(!available()||!profileImportSupported())return;
-        Op op=begin(phrase);if(op==null)return;
-        progress(op,"正在解密并导入注册账号…");
+    /** 内置导入：注册机把导出的 .muse-account 内容直接写入账号，无弹窗、支持完成回调。 */
+    void importRegisteredBundle(String content,char[] phrase,RegistrarBridge.ImportCallback callback){
+        if(!available()){if(callback!=null)callback.onDone(false);return;}
+        if(!profileImportSupported()){if(callback!=null)callback.onDone(false);return;}
+        Op op=begin(phrase);if(op==null){if(callback!=null)callback.onDone(false);return;}
+        op.silent=true;op.callback=callback;
         io.execute(()->{
             byte[] encrypted=null,plain=null;AccountTransferBundle result=null;String error=null;
             try{
@@ -226,9 +231,9 @@ final class AccountTransferUi {
             finally{if(encrypted!=null)Arrays.fill(encrypted,(byte)0);if(plain!=null)Arrays.fill(plain,(byte)0);wipe(op.passphrase);}
             AccountTransferBundle bundle=result;String answer=error;
             main.post(()->{
-                if(!current(op))return;
+                if(!current(op)){if(answer!=null||!current(op)){RegistrarBridge.ImportCallback cb=op.callback;op.callback=null;if(cb!=null)cb.onDone(false);}return;}
                 if(answer!=null){finish(op,answer,false,null);return;}
-                op.bundle=bundle;hideProgress(op);activate(op);
+                op.bundle=bundle;activate(op);
             });
         });
     }
@@ -337,7 +342,13 @@ final class AccountTransferUi {
         if(operation!=op)return;
         op.cancelled.set(true);if(op.write!=null)op.write.cancel();release(op);hideProgress(op);wipe(op.passphrase);
         if(op.encrypted!=null)Arrays.fill(op.encrypted,(byte)0);op.encrypted=null;op.bundle=null;operation=null;
-        if(!closed){if(message!=null)host.notice(message);else if(error!=null&&!error.equals("cancelled"))host.notice(message(error));if(imported)host.imported();}
+        boolean ok=error==null&&imported;
+        if(!closed){
+            if(!op.silent){if(message!=null)host.notice(message);else if(error!=null&&!error.equals("cancelled"))host.notice(message(error));}
+            if(imported)host.imported();
+        }
+        RegistrarBridge.ImportCallback cb=op.callback;op.callback=null;
+        if(cb!=null)cb.onDone(ok);
     }
     private void cancel(Op op){
         if(operation!=op)return;op.cancelled.set(true);wipe(op.passphrase);

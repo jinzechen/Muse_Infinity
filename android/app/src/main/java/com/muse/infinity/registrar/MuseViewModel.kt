@@ -13,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -64,6 +66,9 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
     var singleRedeemMode by mutableStateOf("pool")
     var singleRunning by mutableStateOf(false)
     var singleStatus by mutableStateOf("")
+    var singleStage by mutableStateOf("")
+    var singleFailed by mutableStateOf(false)
+    var singleEmailReal by mutableStateOf("")
 
     // 全自动批量
     var autoStatus by mutableStateOf<JSONObject?>(null)
@@ -451,7 +456,7 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
             .put("otp_mode", "auto")
             .put("proxy", singleProxy.trim())
             .put("otp_timeout", 120)
-            .put("lang", "ja")
+            .put("lang", "zh-CN")
             .put("impersonate", "chrome142")
             .put("send_caa", true)
             .put("send_falco", true)
@@ -463,6 +468,9 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         val res = call("POST", "/api/register", body)
         val runId = res.optString("run_id")
         singleRunning = true
+        singleFailed = false
+        singleStage = "initialized"
+        singleEmailReal = res.optString("email")
         singleStatus = "已启动 run_id=$runId，邮箱=${res.optString("email")}"
         singlePollJob?.cancel()
         singlePollJob = viewModelScope.launch {
@@ -478,11 +486,17 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
                     val status = state.optString("status")
                     val verification = state.optJSONObject("verification")
                     val result = state.optJSONObject("result")
+                    val stage = state.optString("stage")
+                    if (stage.isNotBlank()) singleStage = stage
+                    val shownEmail = state.optString("email").takeIf { it.isNotBlank() && !it.contains("placeholder.local") }
+                    if (shownEmail != null) singleEmailReal = shownEmail
+                    singleFailed = status == "failed"
+                    if (status == "done") singleStage = "done"
                     singleStatus = when {
-                        verification != null -> "需要人工验证（请在本机网页端完成验证码输入）"
-                        status == "done" -> "注册完成：${result?.optString("email") ?: ""} 状态=${result?.optString("status") ?: ""}"
+                        verification != null -> "需要人工验证（可在「后端」页或网页端完成输入）"
+                        status == "done" -> "注册完成：${result?.optString("email") ?: singleEmailReal} 状态=${result?.optString("status") ?: ""}"
                         status == "failed" -> "注册失败：${result?.optString("error") ?: state.optString("error")}"
-                        else -> "运行中… 邮箱=${state.optString("email")}"
+                        else -> "运行中… ${stageLabel(stage)} · 邮箱=${singleEmailReal.ifBlank { state.optString("email") }}"
                     }
                     if (status != "running") {
                         singleRunning = false
@@ -515,7 +529,7 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
                     .put("otp_timeout", 120)
                     .put("cool_down_seconds", 1.0)
                     .put("target_count", autoTarget.toIntOrNull() ?: 0)
-                    .put("lang", "ja")
+                    .put("lang", "zh-CN")
                     .put("impersonate", "chrome142")
                     .put("send_caa", true)
                     .put("send_falco", true)
@@ -873,55 +887,63 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         return buildString { repeat(24) { append(alphabet[(Math.random() * alphabet.length).toInt()]) } }
     }
 
-    fun importRegisteredToMuse(email: String) = launchSafe {
-        val target = email.trim().lowercase()
-        if (target.isBlank()) return@launchSafe
-        val listener = RegistrarBridge.getListener()
-        if (listener == null) {
-            toast("账号模块未就绪，请在应用主界面操作")
-            return@launchSafe
-        }
+    private suspend fun importOneToMuse(email: String): Boolean {
+        val listener = RegistrarBridge.getListener() ?: return false
         val passphrase = randomPassphrase()
         val res = call("POST", "/api/registered/export/muse",
-            JSONObject().put("password", passphrase).put("emails", JSONArray(listOf(target))))
-        if (res.optInt("count") == 0) {
-            val skipped = res.optJSONArray("skipped")
-            val label = if (skipped != null && skipped.length() > 0) "缺少 hatch_sess 会话，无法导入" else "无法导出该账号"
-            toast("$target：$label")
-            return@launchSafe
+            JSONObject().put("password", passphrase).put("emails", JSONArray(listOf(email))))
+        if (res.optInt("count") <= 0) return false
+        val content = res.optString("content")
+        if (content.isBlank()) return false
+        return suspendCancellableCoroutine { cont ->
+            listener.importBundle(content, passphrase, RegistrarBridge.ImportCallback { ok ->
+                if (cont.isActive) cont.resume(ok)
+            })
         }
-        listener.importBundle(res.optString("content"), passphrase)
-        markImported(target)
-        toast("已按 Muse 协议导入到「账号」：$target")
+    }
+
+    fun importRegisteredToMuse(email: String, openAfter: Boolean = false) = launchSafe {
+        val target = email.trim().lowercase()
+        if (target.isBlank()) return@launchSafe
+        if (RegistrarBridge.getListener() == null) { toast("账号模块未就绪，请在应用主界面操作"); return@launchSafe }
+        val ok = try { importOneToMuse(target) } catch (e: Exception) { false }
+        if (ok) {
+            markImported(target)
+            toast("已同步到 Muse 账号：$target")
+            if (openAfter) RegistrarBridge.getListener()?.openRegisteredAccount(target)
+        } else {
+            toast("$target：导入失败（可能缺少 hatch_sess 或账号模块正忙）")
+        }
+    }
+
+    fun importRegisteredListToMuse(emails: List<String>) = launchSafe {
+        if (RegistrarBridge.getListener() == null) { toast("账号模块未就绪"); return@launchSafe }
+        val targets = emails.map { it.trim().lowercase() }.filter { it.isNotBlank() }.distinct()
+        if (targets.isEmpty()) { toast("请先勾选要同步的账号"); return@launchSafe }
+        var okCount = 0
+        var failCount = 0
+        for (email in targets) {
+            val ok = try { importOneToMuse(email) } catch (_: Exception) { false }
+            if (ok) { okCount++; markImported(email) } else failCount++
+        }
+        loadRegistered(); refreshStats()
+        toast("同步完成：成功 $okCount 个，失败 $failCount 个")
     }
 
     fun importAllRegisteredToMuse() = launchSafe {
-        val listener = RegistrarBridge.getListener()
-        if (listener == null) { toast("账号模块未就绪"); return@launchSafe }
+        if (RegistrarBridge.getListener() == null) { toast("账号模块未就绪"); return@launchSafe }
         loadRegistered()
         val pending = registered.map { it.optString("email").lowercase() }
             .filter { it.isNotBlank() && !isImportedToMuse(it) }
             .distinct()
-        if (pending.isEmpty()) { toast("没有需要导入的新注册账号"); return@launchSafe }
-        val chunk = pending.take(32)
-        val passphrase = randomPassphrase()
-        val res = call("POST", "/api/registered/export/muse",
-            JSONObject().put("password", passphrase).put("emails", JSONArray(chunk)))
-        val count = res.optInt("count")
-        if (count == 0) {
-            toast("没有可导入的账号（可能缺少 hatch_sess 会话）")
-            return@launchSafe
+        if (pending.isEmpty()) { toast("没有需要同步的新注册账号"); return@launchSafe }
+        var okCount = 0
+        var failCount = 0
+        for (email in pending) {
+            val ok = try { importOneToMuse(email) } catch (_: Exception) { false }
+            if (ok) { okCount++; markImported(email) } else failCount++
         }
-        listener.importBundle(res.optString("content"), passphrase)
-        // 导出顺序可能跳过无 hatch_sess 的账号，以返回的 emails 为准标记已导入。
-        val exported = res.optJSONArray("emails")
-        if (exported != null) {
-            for (i in 0 until exported.length()) {
-                val e = exported.optString(i)
-                if (e.isNotBlank()) markImported(e)
-            }
-        }
-        toast("已提交 $count 个账号导入到「账号」" + if (pending.size > 32) "（单包上限 32，剩余请再次同步）" else "")
+        toast("已同步 $okCount 个账号到「账号」，失败 $failCount 个")
     }
 
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
