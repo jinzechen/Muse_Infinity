@@ -946,6 +946,25 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         toast("已同步 $okCount 个账号到「账号」，失败 $failCount 个")
     }
 
+    fun stageLabel(stage: String): String = when (stage) {
+        "started", "initialized", "starting" -> "准备启动"
+        "ip_check" -> "检测出口 IP"
+        "bootstrap" -> "打开 Muse 首页"
+        "restart" -> "初始化注册流程"
+        "send_otp" -> "发送邮箱验证码"
+        "wait_otp" -> "等待邮箱验证码"
+        "confirm_otp" -> "校验邮箱验证码"
+        "two_factor" -> "二次认证"
+        "completion" -> "提交注册资料"
+        "session_bootstrap" -> "激活会话"
+        "accept_tos" -> "确认服务条款"
+        "redeem" -> "兑换邀请码"
+        "own_code" -> "提取自有邀请码"
+        "done" -> "全部完成"
+        "failed" -> "失败"
+        else -> if (stage.isBlank()) "进行中" else stage
+    }
+
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
     override fun onCleared() {
