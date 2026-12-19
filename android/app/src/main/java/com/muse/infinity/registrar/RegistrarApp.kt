@@ -74,6 +74,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.muse.workspace.mobile.BuildConfig
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -114,6 +115,8 @@ private val DarkColors = darkColorScheme(
 private data class TabItem(val label: String, val icon: String)
 
 private val Tabs = listOf(
+    TabItem("会话", "◎"),
+    TabItem("账号", "▤"),
     TabItem("注册机", "▦"),
     TabItem("设置", "⚙"),
 )
@@ -123,6 +126,7 @@ fun RegistrarApp(vm: MuseViewModel = viewModel()) {
     val dark = isSystemInDarkTheme()
     val snackbarHostState = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableStateOf(0) }
+    var selectedAccount by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(vm.message) {
         val msg = vm.message
@@ -158,8 +162,9 @@ fun RegistrarApp(vm: MuseViewModel = viewModel()) {
                             selected = tab == index,
                             onClick = {
                                 tab = index
-                                if (index == 0) vm.refreshStats()
-                                if (index == 1) {
+                                if (index == 1) vm.loadRegistered()
+                                if (index == 2) vm.refreshStats()
+                                if (index == 3) {
                                     vm.loadTwoFactor()
                                     vm.loadMailConfig()
                                 }
@@ -174,8 +179,17 @@ fun RegistrarApp(vm: MuseViewModel = viewModel()) {
         ) { padding ->
             androidx.compose.foundation.layout.Box(Modifier.padding(padding).fillMaxSize()) {
                 when (tab) {
-                    0 -> MachineScreen(vm)
-                    1 -> SettingsScreen(vm)
+                    0 -> SessionScreen(
+                        vm = vm,
+                        selectedEmail = selectedAccount,
+                        onSelect = { selectedAccount = it },
+                    )
+                    1 -> AccountsScreen(vm) { email ->
+                        selectedAccount = email
+                        tab = 0
+                    }
+                    2 -> MachineScreen(vm)
+                    3 -> SettingsScreen(vm)
                 }
             }
         }
@@ -198,9 +212,18 @@ fun RegistrarApp(vm: MuseViewModel = viewModel()) {
 @Composable
 private fun MachineScreen(vm: MuseViewModel) {
     var sub by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(sub) {
+        if (sub == 4) {
+            vm.loadPooledProviders()
+            vm.loadAccounts()
+            vm.loadInvites()
+            vm.loadProxyPool()
+            vm.loadRuns()
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = sub) {
-            listOf("概览", "注册", "数据", "日志").forEachIndexed { index, label ->
+            listOf("概览", "注册", "数据", "资源", "日志").forEachIndexed { index, label ->
                 Tab(
                     selected = sub == index,
                     onClick = {
@@ -221,7 +244,8 @@ private fun MachineScreen(vm: MuseViewModel) {
                 0 -> DashboardScreen(vm)
                 1 -> RegisterScreen(vm)
                 2 -> DataScreen(vm)
-                3 -> LogsScreen(vm)
+                3 -> ResourcesScreen(vm)
+                4 -> LogsScreen(vm)
             }
         }
     }
@@ -673,6 +697,7 @@ private fun RegisteredCard(vm: MuseViewModel, row: JSONObject) {
     val email = row.optString("email")
     val has2fa = row.optInt("has_2fa") == 1 || row.optBoolean("has_2fa")
     val live = row.obj("live_check")
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     SectionCard {
         Text(email, fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -693,6 +718,14 @@ private fun RegisteredCard(vm: MuseViewModel, row: JSONObject) {
             )
             Btn("测活", { vm.checkLive(listOf(email)) })
             Btn("补兑", { vm.redeemOne(email) })
+            Btn("导出凭据", {
+                scope.launch {
+                    try {
+                        val text = vm.exportRegisteredText("json_all", listOf(email))
+                        vm.showText("导出 · $email", text)
+                    } catch (e: Exception) { vm.message = e.message ?: "导出失败" }
+                }
+            })
             Btn("删除", { vm.deleteRegistered(email) })
         }
     }
@@ -759,6 +792,165 @@ private fun FailedTab(vm: MuseViewModel, modifier: Modifier) {
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+// ──────────────────────────── 资源（导入邮箱 / 邮箱列表 / 邀请码池 / 代理池 / 运行记录） ────────────────────────────
+
+@Composable
+private fun ResourcesScreen(vm: MuseViewModel) {
+    var sub by rememberSaveable { mutableStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = sub) {
+            listOf("导入邮箱", "邮箱列表", "邀请码池", "代理池", "运行记录").forEachIndexed { index, label ->
+                Tab(selected = sub == index, onClick = { sub = index }, text = { Text(label, fontSize = 12.sp) })
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            when (sub) {
+                0 -> ImportMailTab(vm)
+                1 -> AccountsListTab(vm)
+                2 -> InvitePoolTab(vm)
+                3 -> ProxyPoolTab(vm)
+                else -> RunsTab(vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportMailTab(vm: MuseViewModel) {
+    PageColumn {
+        SectionCard("导入邮箱（号池型来源）") {
+            if (vm.pooledProviders.isEmpty()) {
+                Text("正在读取可导入的邮箱来源；如果为空，请先到「设置 → 邮箱配置」选择来源并保存（例如 iCloud 中转 / Hotmail / Outlook）。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                vm.pooledProviders.forEach { provider ->
+                    val kind = provider.optString("kind")
+                    FilterChip(selected = vm.importKind == kind, onClick = { vm.importKind = kind }, label = { Text(provider.optString("display_name")) })
+                }
+            }
+            Field("粘贴邮箱列表（每行一条，空行和 # 注释会忽略）", vm.importText, { vm.importText = it }, singleLine = false)
+            ActionRow {
+                Btn("批量导入", { vm.importEmails() }, primary = true)
+                Btn("刷新来源", { vm.loadPooledProviders() })
+            }
+            if (vm.importMsg.isNotBlank()) Text(vm.importMsg, fontSize = 12.sp, color = Color(0xFF34C759))
+            Text("格式：iCloud 中转 = 邮箱----取件链接；Hotmail / Outlook = 邮箱----密码----client_id----refresh_token。自建 Cloud Mail 无需导入，注册时自动创建邮箱。", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun AccountsListTab(vm: MuseViewModel) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            ActionRow {
+                Btn("刷新", { vm.loadAccounts() })
+                Btn("重置失败邮箱", { vm.resetFailedAccounts() })
+            }
+        }
+        item {
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("" to "全部", "available" to "可用", "in_use" to "使用中", "done" to "已完成", "failed" to "失败").forEach { (key, label) ->
+                    FilterChip(selected = vm.accountsFilter == key, onClick = { vm.changeAccountsFilter(key) }, label = { Text(label) })
+                }
+            }
+            Text("共 ${vm.accountsTotal} 个邮箱", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
+        }
+        items(vm.accounts, key = { it.optString("email") }) { row ->
+            val email = row.optString("email")
+            val status = row.optString("status")
+            SectionCard {
+                Text(email, fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Badge(status, statusColor(status))
+                    Badge(row.optString("kind").ifBlank { "邮箱" }, MaterialTheme.colorScheme.primary)
+                }
+                val reason = row.optString("fail_reason")
+                if (reason.isNotBlank()) Text(reason.take(160), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ActionRow {
+                    if (status == "failed" || status == "in_use") Btn("重置可用", { vm.resetAccount(email) })
+                    Btn("删除", { vm.deleteAccount(email) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InvitePoolTab(vm: MuseViewModel) {
+    PageColumn {
+        SectionCard("添加邀请码") {
+            Field("每行一个邀请码（可粘贴带 ?invite= 的链接）", vm.inviteText, { vm.inviteText = it }, singleLine = false)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field("单码可用次数（按 Muse 当前规则）", vm.inviteMaxUses, { vm.inviteMaxUses = it }, Modifier.weight(1f))
+            }
+            ActionRow {
+                Btn("导入邀请码池", { vm.importInvites() }, primary = true)
+                Btn("刷新", { vm.loadInvites() })
+            }
+            if (vm.inviteMsg.isNotBlank()) Text(vm.inviteMsg, fontSize = 12.sp, color = Color(0xFF34C759))
+            Text("Muse 已调整新号邀请规则，旧的“邀请 30 人增加 token”奖励取消；默认按 1 次可用计算，请以官方当前规则为准。", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        SectionCard("邀请码列表（共 ${vm.invitesTotal} 个）") {
+            if (vm.invites.isEmpty()) Text("暂无邀请码", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+            vm.invites.take(100).forEach { row ->
+                val code = row.optString("code")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(code, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                        Text("${row.optString("status")} · 已用 ${row.optInt("used_count")}/${row.optInt("max_uses")} · ${row.optString("source")}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Btn("重置", { vm.resetInvite(code) })
+                    Btn("删除", { vm.deleteInvite(code) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProxyPoolTab(vm: MuseViewModel) {
+    PageColumn {
+        SectionCard("代理池（用于全自动批量调度）") {
+            Field("每行一条代理（支持 http://、socks5://、host:port:user:pass）", vm.proxyPoolText, { vm.proxyPoolText = it }, singleLine = false)
+            ActionRow {
+                Btn("保存代理池", { vm.saveProxyPool() }, primary = true)
+                Btn("同步到批量调度", { vm.pushProxyPoolToBatch() })
+                Btn("测试全部", { vm.testProxies() })
+            }
+            if (vm.proxyTestMsg.isNotBlank()) Text(vm.proxyTestMsg, fontSize = 12.sp, color = Color(0xFF34C759))
+        }
+    }
+}
+
+@Composable
+private fun RunsTab(vm: MuseViewModel) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item { ActionRow { Btn("刷新运行记录", { vm.loadRuns() }) } }
+        if (vm.runs.isEmpty()) item { Text("暂无运行记录", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.outline) }
+        items(vm.runs, key = { it.optString("run_id") }) { row ->
+            SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(row.optString("email").ifBlank { "(未分配邮箱)" }, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Badge(row.optString("status"), statusColor(row.optString("status")))
+                }
+                Text("阶段 ${row.optString("stage").ifBlank { "-" }} · 分类 ${row.optString("error_category").ifBlank { "-" }}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("run_id ${row.optString("run_id")}", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.outline)
+                val err = row.optString("error")
+                if (err.isNotBlank()) Text(err.take(200), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

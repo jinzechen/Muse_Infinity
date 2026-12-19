@@ -656,6 +656,162 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ──────────────────────── 资源：邮箱导入、邮箱列表、邀请码池、代理池、运行记录、导出 ────────────────────────
+
+    val pooledProviders = mutableStateListOf<JSONObject>()
+    var importKind by mutableStateOf("")
+    var importText by mutableStateOf("")
+    var importMsg by mutableStateOf("")
+
+    val accounts = mutableStateListOf<JSONObject>()
+    var accountsFilter by mutableStateOf("")
+    var accountsTotal by mutableStateOf(0)
+
+    val invites = mutableStateListOf<JSONObject>()
+    var invitesTotal by mutableStateOf(0)
+    var inviteText by mutableStateOf("")
+    var inviteMaxUses by mutableStateOf("1")
+    var inviteMsg by mutableStateOf("")
+
+    var proxyPoolText by mutableStateOf("")
+    var proxyTestMsg by mutableStateOf("")
+    var runs = mutableStateListOf<JSONObject>()
+
+    fun loadPooledProviders() = launchSafe {
+        val res = call("GET", "/api/mail/providers?pooled_only=true")
+        pooledProviders.clear()
+        pooledProviders.addAll(res.arr("providers"))
+        if (importKind.isBlank() || pooledProviders.none { it.optString("kind") == importKind }) {
+            importKind = pooledProviders.firstOrNull()?.optString("kind") ?: ""
+        }
+    }
+
+    fun importEmails() = launchSafe {
+        val text = importText.trim()
+        if (text.isEmpty()) { toast("请先粘贴邮箱列表"); return@launchSafe }
+        val res = call("POST", "/api/import", JSONObject().put("text", text).put("kind", importKind))
+        val inserted = res.optInt("inserted")
+        val updated = res.optInt("updated")
+        importMsg = "已导入：新增 $inserted，更新 $updated"
+        toast(importMsg)
+        importText = ""
+        loadAccounts()
+        refreshStats()
+    }
+
+    fun loadAccounts() = launchSafe {
+        val res = call("GET", "/api/accounts?status=${enc(accountsFilter)}&limit=100&offset=0")
+        accounts.clear()
+        accounts.addAll(res.arr("items"))
+        accountsTotal = res.optInt("total")
+    }
+
+    fun changeAccountsFilter(status: String) {
+        accountsFilter = status
+        loadAccounts()
+    }
+
+    fun resetAccount(email: String) = launchSafe {
+        call("POST", "/api/accounts/reset/${enc(email)}")
+        toast("已重置为可用：$email")
+        loadAccounts()
+        refreshStats()
+    }
+
+    fun resetFailedAccounts() = launchSafe {
+        val res = call("POST", "/api/accounts/reset_failed")
+        toast("已重置失败邮箱 ${res.optInt("reset")} 个")
+        loadAccounts()
+        refreshStats()
+    }
+
+    fun deleteAccount(email: String) = launchSafe {
+        call("DELETE", "/api/accounts/${enc(email)}")
+        toast("已删除邮箱 $email")
+        loadAccounts()
+        refreshStats()
+    }
+
+    fun loadInvites() = launchSafe {
+        val res = call("GET", "/api/invites?limit=100&offset=0")
+        invites.clear()
+        invites.addAll(res.arr("items"))
+        invitesTotal = res.optInt("total")
+    }
+
+    fun importInvites() = launchSafe {
+        val text = inviteText.trim()
+        if (text.isEmpty()) { toast("请先粘贴邀请码"); return@launchSafe }
+        val maxUses = inviteMaxUses.toIntOrNull()?.takeIf { it >= 1 } ?: 1
+        val res = call("POST", "/api/invites/import", JSONObject().put("text", text).put("max_uses", maxUses))
+        inviteMsg = "邀请码新增 ${res.optInt("inserted")} 个"
+        toast(inviteMsg)
+        inviteText = ""
+        loadInvites()
+        refreshStats()
+    }
+
+    fun resetInvite(code: String) = launchSafe {
+        call("POST", "/api/invites/reset", JSONObject().put("codes", JSONArray(listOf(code))))
+        toast("邀请码已重置：$code")
+        loadInvites()
+        refreshStats()
+    }
+
+    fun deleteInvite(code: String) = launchSafe {
+        call("POST", "/api/invites/bulk_delete", JSONObject().put("codes", JSONArray(listOf(code))))
+        toast("邀请码已删除：$code")
+        loadInvites()
+        refreshStats()
+    }
+
+    fun loadProxyPool() {
+        val prefs = getApplication<Application>().getSharedPreferences("muse_reg", android.content.Context.MODE_PRIVATE)
+        proxyPoolText = prefs.getString("proxy_pool_text", "") ?: ""
+    }
+
+    fun saveProxyPool() {
+        val prefs = getApplication<Application>().getSharedPreferences("muse_reg", android.content.Context.MODE_PRIVATE)
+        prefs.edit().putString("proxy_pool_text", proxyPoolText).apply()
+        autoProxyPool = proxyPoolText
+        toast("代理池已保存（本地）并同步到批量调度")
+    }
+
+    fun pushProxyPoolToBatch() {
+        autoProxyPool = proxyPoolText
+        toast("已同步到批量调度代理池")
+    }
+
+    fun testProxies() = launchSafe {
+        val proxies = proxyPoolText.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+        if (proxies.isEmpty()) { toast("代理池为空"); return@launchSafe }
+        val res = call("POST", "/api/proxy/test", JSONObject().put("proxies", JSONArray(proxies)).put("timeout", 8))
+        val results = res.optJSONObject("results") ?: JSONObject()
+        var ok = 0
+        for (p in proxies) if (results.optJSONObject(p)?.optBoolean("ok") == true) ok++
+        proxyTestMsg = "测试完成：正常 $ok / ${proxies.size}"
+        toast(proxyTestMsg)
+    }
+
+    fun loadRuns() = launchSafe {
+        val res = call("GET", "/api/runs?limit=60")
+        runs.clear()
+        runs.addAll(res.arr("items"))
+    }
+
+    suspend fun exportRegisteredText(format: String, emails: List<String>?, all: Boolean = false): String {
+        val body = JSONObject().put("format", format)
+        if (all) body.put("all", true) else body.put("emails", JSONArray(emails ?: emptyList()))
+        val res = call("POST", "/api/registered/export", body)
+        return if (res.has("text")) res.optString("text") else res.optString("message")
+    }
+
+    fun showText(title: String, content: String) {
+        dialogTitle = title
+        dialogContent = content.ifBlank { "无内容" }
+        dialogVisible = true
+    }
+
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
     override fun onCleared() {
