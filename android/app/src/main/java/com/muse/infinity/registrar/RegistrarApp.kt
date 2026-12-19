@@ -628,6 +628,13 @@ private fun RegisterScreen(vm: MuseViewModel) {
             if (vm.singleStatus.isNotBlank()) {
                 Text(vm.singleStatus, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            val diag = if (vm.singleFailed) vm.diagnoseFailure(vm.singleErrorText) else ""
+            if (diag.isNotBlank()) {
+                Text("失败原因分析：$diag", fontSize = 12.sp, color = Color(0xFFFF9F0A))
+            }
+            ActionRow {
+                Btn("一键复制运行日志", { vm.copySingleRunLogs() }, primary = false)
+            }
             RegisterStepper(vm)
             Text("提示：出现人工验证码/二次认证时，可在「后端」页或网页端完成输入。", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
         }
@@ -1155,6 +1162,7 @@ private fun LogsScreen(vm: MuseViewModel, modifier: Modifier = Modifier) {
                     label = { Text(label) },
                 )
             }
+            Btn("一键复制运行日志", { vm.copyAllLogs(vm.logLevel) }, primary = true)
             Btn("清空", { vm.logs.clear() })
         }
         Spacer(Modifier.height(8.dp))

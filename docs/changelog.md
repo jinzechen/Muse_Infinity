@@ -2,6 +2,12 @@
 
 版本号以 [`frontend/package.json`](../frontend/package.json) 为准。
 
+## 1.5.1（一键复制日志与失败诊断，2026-12-19）
+
+- 单次注册卡片新增「一键复制运行日志」按钮：复制本次 run_id、邮箱、阶段、状态、失败原因分析建议与本次运行产生的全部日志到剪贴板。
+- 日志页新增「一键复制运行日志」按钮：按当前等级筛选（全部/信息/警告/错误）复制全部日志。
+- 单次注册失败时显示中文失败原因分析（如 register-completion 403 registrationBlocked → 出口 IP/网络被风控建议，activate_session 重定向、disclosure_context_unresolved、2FA、OTP 超时、waitlist 等）；Android versionCode 8 / versionName 1.5.1。
+
 ## 1.5.0（界面简化、中文注册与进度条，2026-12-19）
 
 - Android 注册机改为嵌入主界面的简洁页面：删除 Compose 的「会话 / 账号」重复页签与独立底部导航，内部只保留 概览/注册/数据/资源/日志/设置；后端栏目独立为内嵌 WebView 页面（手机视口适配、刷新/返回），均在宿主 MainActivity 内切换，不另开窗口或跳浏览器。

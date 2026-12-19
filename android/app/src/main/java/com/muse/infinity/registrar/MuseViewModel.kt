@@ -69,6 +69,10 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
     var singleStage by mutableStateOf("")
     var singleFailed by mutableStateOf(false)
     var singleEmailReal by mutableStateOf("")
+    var singleRunId by mutableStateOf("")
+    var singleErrorText by mutableStateOf("")
+    private var singleLogFromId: Long = 0L
+    private var lastLogIdForCopy: Long = 0L
 
     // 全自动批量
     var autoStatus by mutableStateOf<JSONObject?>(null)
@@ -470,6 +474,9 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         singleRunning = true
         singleFailed = false
         singleStage = "initialized"
+        singleErrorText = ""
+        singleRunId = runId
+        singleLogFromId = logs.mapNotNull { it.optLong("id").takeIf { id -> id > lastLogIdForCopy } }.maxOrNull() ?: lastLogIdForCopy
         singleEmailReal = res.optString("email")
         singleStatus = "已启动 run_id=$runId，邮箱=${res.optString("email")}"
         singlePollJob?.cancel()
@@ -492,6 +499,9 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
                     if (shownEmail != null) singleEmailReal = shownEmail
                     singleFailed = status == "failed"
                     if (status == "done") singleStage = "done"
+                    if (status == "failed") {
+                        singleErrorText = result?.optString("error") ?: state.optString("error")
+                    }
                     singleStatus = when {
                         verification != null -> "需要人工验证（可在「后端」页或网页端完成输入）"
                         status == "done" -> "注册完成：${result?.optString("email") ?: singleEmailReal} 状态=${result?.optString("status") ?: ""}"
@@ -645,6 +655,8 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
             if (id > lastLogId) lastLogId = id
         }
         while (logs.size > 1000) logs.removeAt(0)
+        val maxId = logs.mapNotNull { it.optLong("id").takeIf { id -> id > 0 } }.maxOrNull()
+        if (maxId != null && maxId > lastLogIdForCopy) lastLogIdForCopy = maxId
     }
 
     private suspend fun handleLogEvent(event: String, data: String) {
@@ -963,6 +975,85 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         "done" -> "全部完成"
         "failed" -> "失败"
         else -> if (stage.isBlank()) "进行中" else stage
+    }
+
+    private fun logLine(entry: JSONObject): String {
+        val ts = try {
+            java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
+                .format(java.util.Date((entry.optDouble("ts") * 1000).toLong()))
+        } catch (_: Exception) { "" }
+        return "$ts [${entry.optString("level")}] ${entry.optString("source")}: ${entry.optString("message")}"
+    }
+
+    fun allLogsText(filterLevel: String = "all", onlyFiltered: Boolean = false): String {
+        val src = logs.filter { e ->
+            when (filterLevel) {
+                "error" -> e.optString("level") in setOf("ERROR", "CRITICAL")
+                "warn" -> e.optString("level") == "WARNING"
+                "info" -> e.optString("level") in setOf("INFO", "DEBUG")
+                else -> true
+            }
+        }
+        return src.joinToString("\n") { logLine(it) }
+    }
+
+    fun singleRunLogsText(): String {
+        val from = singleLogFromId
+        val src = logs.filter { entry ->
+            val id = entry.optLong("id")
+            id > from
+        }
+        val sb = StringBuilder()
+        if (singleRunId.isNotBlank()) sb.append("run_id: ").append(singleRunId).append('\n')
+        if (singleEmailReal.isNotBlank()) sb.append("email: ").append(singleEmailReal).append('\n')
+        if (singleStage.isNotBlank()) sb.append("stage: ").append(singleStage).append(" (${stageLabel(singleStage)})\n")
+        if (singleStatus.isNotBlank()) sb.append("status: ").append(singleStatus).append('\n')
+        val diag = diagnoseFailure(singleErrorText)
+        if (diag.isNotBlank()) sb.append("诊断建议: ").append(diag).append('\n')
+        sb.append("---- 运行日志 ----\n")
+        if (src.isEmpty()) sb.append("(暂无本次运行日志，可在「日志」页查看全部日志)")
+        else sb.append(src.joinToString("\n") { logLine(it) })
+        return sb.toString()
+    }
+
+    fun diagnoseFailure(error: String): String {
+        val text = error ?: ""
+        if (text.isBlank()) return ""
+        return when {
+            text.contains("registrationBlocked", ignoreCase = true) || (text.contains("403") && text.contains("register-completion")) ->
+                "Muse 服务端在「提交注册资料」阶段拒绝了本次注册（registrationBlocked 403）。已成功发送并校验邮箱验证码，说明流程本身正常；被拒通常是当前出口 IP/网络被风控（VPN/机房/数据中心 IP 常见）、同 IP 注册过于频繁，或账号环境被判定异常。建议：改用干净的日本目标地区住宅/原生节点代理，关闭 VPN 或在代理池更换其他出口 IP，降低频率后稍后重试，不要对同一 IP 连续猛试。"
+            text.contains("activate_session") || text.contains("重定向目标不受信任") ->
+                "会话引导重定向域名变化/不信任，可能是协议白名单需要更新或账号会话异常；可在「后端」网页端人工接管或更新协议白名单后重试。"
+            text.contains("disclosure_context_unresolved") ->
+                "会话引导页面披露解析失败，可能 muse.ai 页面/协议更新；请在「后端」网页端打开该账号人工完成引导/激活。"
+            text.contains("two_factor") ->
+                "账号需要二次认证（2FA）；如已保存 TOTP 密钥会通过 Cloudflare Worker 自动取码，否则请在网页端人工输入验证码。"
+            text.contains("otp_timeout") || text.contains("Timeout") || text.contains("超时") ->
+                "验证码未收到或超时，请检查 Cloudflare 邮箱/接收配置与收件规则，或改用自定义邮箱手动输入验证码。"
+            text.contains("region_waitlist") || text.contains("waitlist") ->
+                "该账号进入地区候补（waitlist），当前节点地区可能不受支持，请更换目标地区代理。"
+            else -> ""
+        }
+    }
+
+    fun copyTextToClipboard(text: String, successMessage: String = "已复制运行日志") {
+        try {
+            val ctx = getApplication<Application>()
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Muse Infinity 运行日志", text))
+            toast(successMessage)
+        } catch (e: Exception) {
+            toast("复制失败：${e.message}")
+        }
+    }
+
+    fun copySingleRunLogs() {
+        val text = singleRunLogsText()
+        copyTextToClipboard(text, "已复制本次运行日志")
+    }
+
+    fun copyAllLogs(filterLevel: String = "all") {
+        copyTextToClipboard(allLogsText(filterLevel), "已复制运行日志")
     }
 
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
