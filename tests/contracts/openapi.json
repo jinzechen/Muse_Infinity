@@ -1145,6 +1145,80 @@
         }
       }
     },
+    "/api/registered/export/muse": {
+      "post": {
+        "summary": "Api Export Muse Android",
+        "description": "导出 Muse Android（.muse-account）加密账号包，选中项或全部账号。",
+        "operationId": "api_export_muse_android_api_registered_export_muse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MuseExportReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registered/import/muse": {
+      "post": {
+        "summary": "Api Import Muse Android",
+        "description": "导入 Muse Android 的 .muse-account 加密账号包或单账号 Cookie 请求头文本。",
+        "operationId": "api_import_muse_android_api_registered_import_muse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MuseImportReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registered/{email}": {
       "get": {
         "summary": "Api Registered One",
@@ -2189,6 +2263,93 @@
         },
         "type": "object",
         "title": "InviteResetReq"
+      },
+      "MuseExportReq": {
+        "properties": {
+          "emails": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emails"
+          },
+          "all": {
+            "type": "boolean",
+            "title": "All",
+            "default": false
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "proxy": {
+            "type": "string",
+            "maxLength": 1024,
+            "title": "Proxy",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "MuseExportReq"
+      },
+      "MuseImportReq": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "bundle",
+              "cookie"
+            ],
+            "title": "Format",
+            "default": "bundle"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "title": "Password",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Name",
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email",
+            "default": ""
+          },
+          "proxy": {
+            "type": "string",
+            "maxLength": 1024,
+            "title": "Proxy",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "MuseImportReq"
       },
       "ProxyTestReq": {
         "properties": {

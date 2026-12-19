@@ -90,6 +90,8 @@ from backend.webui.schemas import (
     RetryFailedReq,
     DeleteFailedEmailsReq,
     SaveBoundTwoFactorReq,
+    MuseExportReq,
+    MuseImportReq,
 )
 
 

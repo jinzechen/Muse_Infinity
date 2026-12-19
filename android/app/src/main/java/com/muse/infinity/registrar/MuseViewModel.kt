@@ -806,6 +806,42 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         return if (res.has("text")) res.optString("text") else res.optString("message")
     }
 
+    // ──────────────────────── Muse Android 账号包互操作 ────────────────────────
+
+    fun importMuseAndroid(
+        format: String, text: String, password: String, name: String, email: String, proxy: String,
+        onDone: (JSONObject?) -> Unit = {},
+    ) = launchSafe {
+        val body = JSONObject()
+            .put("format", format)
+            .put("text", text)
+            .put("password", password)
+            .put("name", name)
+            .put("email", email)
+            .put("proxy", proxy)
+        val res = call("POST", "/api/registered/import/muse", body)
+        val msg = "已导入 ${res.optInt("count")} 个账号" + if (res.optInt("count") == 0 && !res.arr("errors").isEmpty()) "（有失败项）" else ""
+        toast(msg)
+        loadRegistered()
+        refreshStats()
+        onDone(res)
+    }
+
+    fun exportMuseAndroid(
+        emails: List<String>, password: String, proxy: String,
+        onDone: (Boolean) -> Unit = {},
+    ) = launchSafe {
+        val body = JSONObject().put("password", password).put("proxy", proxy)
+        if (emails.isNotEmpty()) body.put("emails", JSONArray(emails)) else body.put("all", true)
+        val res = call("POST", "/api/registered/export/muse", body)
+        dialogTitle = "Muse 安卓加密账号包 (${res.optInt("count")} 个账号)"
+        dialogContent = res.optString("content")
+        dialogVisible = true
+        val skipped = res.optJSONArray("skipped")?.length() ?: 0
+        toast(if (skipped > 0) "已生成，跳过 $skipped 个无 hatch_sess 的账号" else "加密账号包已生成，可复制保存为 .muse-account")
+        onDone(true)
+    }
+
     fun showText(title: String, content: String) {
         dialogTitle = title
         dialogContent = content.ifBlank { "无内容" }

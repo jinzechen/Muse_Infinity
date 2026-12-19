@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { bulkDeleteAccounts } from '@/api/accounts'
-import { bulkDeleteRegistered, exportRegistered, listExportFormats } from '@/api/registered'
+import { bulkDeleteRegistered, exportMuseAndroid, exportRegistered, listExportFormats } from '@/api/registered'
 import { b64ToBytes, saveBlob } from '@/utils/download'
 
 export function useExport({ selected, confirm, statsStore, runtime, load }) {
@@ -14,6 +14,10 @@ export function useExport({ selected, confirm, statsStore, runtime, load }) {
   const label = ref('')
   const emails = ref([])
   const deleting = ref(false)
+  const mime = ref('text/plain;charset=utf-8')
+  const museVisible = ref(false)
+  const museFormat = ref(null)
+  const museSaving = ref(false)
   const buttonText = computed(() => selected.value.length ? `导出选中 (${selected.value.length})` : '导出全部')
 
   async function loadFormats() {
@@ -24,7 +28,7 @@ export function useExport({ selected, confirm, statsStore, runtime, load }) {
     } catch (error) { ElMessage.error('加载导出格式失败: ' + error.message) }
   }
 
-  async function run(format) {
+  async function doRun(format) {
     const selectedEmails = selected.value.map(row => row.email)
     const payload = selectedEmails.length
       ? { format: format.id, emails: selectedEmails }
@@ -39,6 +43,7 @@ export function useExport({ selected, confirm, statsStore, runtime, load }) {
         return
       }
       text.value = result.text || ''
+      mime.value = 'text/plain;charset=utf-8'
       count.value = result.count || 0
       filename.value = result.filename || 'export.txt'
       label.value = result.label || format.label
@@ -47,7 +52,44 @@ export function useExport({ selected, confirm, statsStore, runtime, load }) {
     finally { exporting.value = false }
   }
 
-  function download() { saveBlob(text.value, filename.value, 'text/plain;charset=utf-8') }
+  function run(format) {
+    if (format?.id === 'muse_android_encrypted') {
+      museFormat.value = format
+      museVisible.value = true
+      return Promise.resolve()
+    }
+    return doRun(format)
+  }
+
+  async function submitMuseExport({ password, proxy = '' } = {}) {
+    const pwd = String(password || '')
+    if (new TextEncoder().encode(pwd).length < 8) {
+      ElMessage.warning('迁移密码至少 8 个字节（建议 8 位以上）')
+      return
+    }
+    const selectedEmails = selected.value.map(row => row.email)
+    const payload = { password: pwd, proxy: String(proxy || '').trim() }
+    if (selectedEmails.length) payload.emails = selectedEmails
+    else payload.all = true
+    museSaving.value = true
+    try {
+      const result = await exportMuseAndroid(payload)
+      text.value = result.content || ''
+      mime.value = 'application/octet-stream'
+      count.value = result.count || 0
+      filename.value = result.filename || 'Muse-Accounts.muse-account'
+      label.value = museFormat.value?.label || 'Muse 安卓加密账号包'
+      emails.value = (result.emails || []).filter(Boolean)
+      museVisible.value = false
+      visible.value = true
+      const skipped = result.skipped || []
+      if (skipped.length) ElMessage.warning(`已生成，但跳过 ${skipped.length} 个没有 hatch_sess 的账号`)
+      else ElMessage.success(`已生成加密账号包（${result.count} 个账号）`)
+    } catch (error) { ElMessage.error('导出失败: ' + error.message) }
+    finally { museSaving.value = false }
+  }
+
+  function download() { saveBlob(text.value, filename.value, mime.value) }
 
   async function downloadAndDelete() {
     download()
@@ -76,6 +118,7 @@ export function useExport({ selected, confirm, statsStore, runtime, load }) {
     finally { deleting.value = false }
   }
 
-  return { formats, exporting, visible, text, count, filename, label, emails, deleting,
-    buttonText, loadFormats, run, download, downloadAndDelete }
+  return { formats, exporting, visible, text, count, filename, label, emails, deleting, mime,
+    buttonText, loadFormats, run, download, downloadAndDelete,
+    museVisible, museFormat, museSaving, submitMuseExport }
 }

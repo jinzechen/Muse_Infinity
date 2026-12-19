@@ -2,6 +2,14 @@
 
 版本号以 [`frontend/package.json`](../frontend/package.json) 为准。
 
+## 1.1.0（Muse Android 账号包互操作，2026-12-19）
+
+- 新增 `backend/webui/services/muse_android.py`：完整实现 Kongbai333/muse-android `.muse-account` 加密账号包协议（PBKDF2-HMAC-SHA256 600000 次、AES-256-GCM、固定 AAD、严格 payload 字段校验、32 账号/256 Cookie/6MB 上限），已用其官方 ascii/unicode 合成 fixtures 验证解密、重加密与真实 Java 解析器（AccountTransferBundle/AccountTransferCrypto）互通。
+- 新增接口：`POST /api/registered/export/muse`（选中/全部账号导出为 Muse 安卓加密账号包，可附带静态代理）、`POST /api/registered/import/muse`（导入 `.muse-account` 加密账号包或单账号 `Cookie:` 文本，保存 hatch_sess 会话、原始 Cookie 属性、代理与账号名称；按账号名/邮箱/已有 hatch_sess 匹配邮箱，否则生成 `@imported.local` 账号）。
+- 导出格式新增 `muse_android_encrypted`（.muse-account，需设置迁移密码与可选代理）和 `muse_cookie_header`（Muse 安卓 Cookie 文本）；`POST /api/registered/export` 对加密包格式提示改用专用接口。
+- 网页注册结果页新增「导入 Muse 安卓账号」弹窗（选择文件/粘贴、密码、代理、账号信息）以及导出加密账号包密码弹窗；导入的代理自动追加到本地代理池；Android 注册机模块新增「导入 Muse 安卓」「导出选中 Muse 包」及对应原生 Compose 弹窗，支持文件选择（GetContent）、密码确认、代理填写和导入结果展示。
+- 运行依赖新增 `cryptography>=42.0.0,<53`；新增官方合成 fixtures 于 `tests/fixtures/muse-android/`、后端互操作测试与前端导出分支测试。验收：Python 204 项、Node 30 项离线测试通过，前端生产构建通过。
+
 ## 1.0.0（Muse Infinity 整合版，2026-12-19）
 
 - 项目更名为 **Muse Infinity**，迁移到新仓库 `jinzechen/Muse_Infinity`；包名改为 `com.muse.infinity`，应用名与网页控制台品牌同步更新；新图标采用蓝底白线 ∞ 无限环（Muse 蓝白配色 + Infinite 元素）。

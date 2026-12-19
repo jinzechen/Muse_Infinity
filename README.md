@@ -1,6 +1,6 @@
 # Muse Infinity
 
-[![版本](https://img.shields.io/badge/version-2.7.0-blue)](docs/changelog.md)
+[![版本](https://img.shields.io/badge/version-1.1.0-blue)](docs/changelog.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](requirements/runtime.txt)
 [![许可证](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE)
 
@@ -13,6 +13,7 @@
 - **协议与业务流**：HTTP 协议客户端、引导解析、验证码筛选及批量执行，连接邮箱与注册流程。
 - **邮箱来源**：支持 iCloud 邮件中继、标准 OTP JSON 源、Cloudflare Temp Mail，以及 Outlook IMAP / Graph。
 - **任务与状态**：单次任务支持自定义邮箱、手动验证码与二次认证码；提供批量启停、代理配置、实时日志、地区候补及服务端拒绝保护。注册后优先保存核心凭据，保留受限或待处理账号。
+- **Muse Android 协议互操作**：支持导入/导出 Kongbai333/muse-android 的 `.muse-account` 加密账号包（PBKDF2-HMAC-SHA256 600000 次 + AES-256-GCM + 固定 AAD，和其官方合成 fixtures 互通）与单账号 Cookie 请求头文本；注册结果页可勾选账号导出为加密包（可附静态代理）或 Cookie 文本，并可导入 Muse 安卓账号包/ Cookie 文本。
 - **账号与邀请码**：按状态查询、检测、补兑及文本 / JSON 导出；邀请码余量以本地设置和服务端返回为准。
 - **内置帮助与关于**：左下角可查阅 iCloud、Hotmail / Outlook 和代理池导入指南，搜索常见问题，查看软件版本及项目来源。
 - **SVG 与 PWA**：界面图标和品牌标志由本地 SVG 模块绘制；支持浏览器安装，首次联网后可离线打开界面资源。

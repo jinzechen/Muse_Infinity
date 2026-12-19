@@ -9,9 +9,13 @@ from backend.webui import db, export_formats
 from backend.webui.schemas import (
     BulkDeleteRegisteredReq, CheckLiveReq, ConfigureTwoFactorReq, ExportRegisteredReq, RedeemAccountReq,
     SaveBoundTwoFactorReq,
+    MuseExportReq,
+    MuseImportReq,
 )
 from backend.webui.services import registered as service
 from backend.webui.services import two_factor as two_factor_service
+from backend.webui.services import muse_android as muse_android_service
+from backend.webui.services.muse_android import MuseTransferError
 from backend.core.totp import normalize_secret, TOTPError
 import logging
 logger = logging.getLogger("webui")
@@ -44,6 +48,8 @@ def api_export_registered(req: ExportRegisteredReq):
     fmt = export_formats.get_format(req.format)
     if fmt is None:
         raise HTTPException(400, f"未知导出格式: {req.format}")
+    if fmt.id == "muse_android_encrypted":
+        raise HTTPException(400, "Muse 安卓加密账号包需要设置迁移密码，请使用 /api/registered/export/muse")
 
     if req.all:
         rows = db.list_registered_full(limit=100000)
@@ -111,6 +117,36 @@ def api_save_bound_two_factor(email: str, req: SaveBoundTwoFactorReq):
     db.set_registered_two_factor(normalized_email, secret, (req.factor_id or "muse").strip() or "muse")
     payload = two_factor_service.account_two_factor(db, normalized_email)
     return {"ok": True, "bound": True, **payload}
+
+
+@router.post("/api/registered/export/muse")
+def api_export_muse_android(req: MuseExportReq):
+    """导出 Muse Android（.muse-account）加密账号包，选中项或全部账号。"""
+    if req.all:
+        rows = db.list_registered_full(limit=100000)
+    elif req.emails:
+        rows = db.list_registered_by_emails(req.emails)
+    else:
+        raise HTTPException(400, "需要 emails 或 all=true")
+    try:
+        return muse_android_service.export_rows_to_bundle(rows, password=req.password, proxy=req.proxy)
+    except MuseTransferError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@router.post("/api/registered/import/muse")
+def api_import_muse_android(req: MuseImportReq):
+    """导入 Muse Android 的 .muse-account 加密账号包或单账号 Cookie 请求头文本。"""
+    try:
+        if req.format == "cookie":
+            result = muse_android_service.import_cookie_text(
+                db, req.text, name=req.name, email=req.email, proxy=req.proxy)
+        else:
+            result = muse_android_service.import_bundle(
+                db, req.text, req.password, fallback_email=req.email)
+    except MuseTransferError as exc:
+        raise HTTPException(400, str(exc))
+    return result
 
 
 @router.get("/api/registered/{email}")

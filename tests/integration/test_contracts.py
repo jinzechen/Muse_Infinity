@@ -10,7 +10,7 @@ def test_openapi_contract_matches_approved_baseline():
 
     expected = json.loads((Path(__file__).parents[1] / "contracts" / "openapi.json").read_text())
     assert app.openapi() == expected
-    assert sum(len(methods) for path, methods in expected["paths"].items() if path.startswith("/api/")) == 54
+    assert sum(len(methods) for path, methods in expected["paths"].items() if path.startswith("/api/")) == 56
 
 
 @pytest.mark.parametrize("format_id,expected", [
@@ -33,7 +33,8 @@ def test_json_export_contract_and_empty_own_codes():
     from backend.webui.export_formats import list_formats, render_bytes, render_text
 
     assert [item["id"] for item in list_formats()] == [
-        "email_sess", "hatch_sess", "email_own_code", "own_codes", "full_line", "full_relay", "json_all",
+        "email_sess", "hatch_sess", "email_own_code", "own_codes", "full_line", "full_relay",
+        "muse_cookie_header", "muse_android_encrypted", "json_all",
     ]
     payload = json.loads(render_bytes([{"email": "user@example.test"}], "json_all"))
     assert payload == [{

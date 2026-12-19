@@ -11,3 +11,5 @@ export const redeemRegistered = (payload) => http.post('/api/registered/redeem',
 export const configureTwoFactor = (payload) => http.post('/api/registered/2fa', payload)
 export const getRegisteredTwoFactor = (email) =>
   http.get(`/api/registered/${encodeURIComponent(email)}/2fa`)
+export const exportMuseAndroid = (payload) => http.post('/api/registered/export/muse', payload)
+export const importMuseAndroid = (payload) => http.post('/api/registered/import/muse', payload)

@@ -4,7 +4,7 @@
 
 - **会话 / 账号 / 工作室 / 代理 / 加密账号包**：沿用 Kongbai333/muse-android 的原生 Android 实现、WebView 网页适配脚本与离线 checks；保留其 `NOTICE`、`LICENSES/`、`THIRD_PARTY_NOTICES.md`。
 - **注册机（Kotlin + Jetpack Compose）**：新增 `com.muse.infinity.registrar` 模块与 `RegistrarActivity`，在侧栏「会话 / 账号」旁新增「注册机」入口。通过 OkHttp 连接本机/局域网 Python 后端（默认 `http://127.0.0.1:8766/`），包含：
-  - 注册机：概览 / 注册（单次、全自动批量）/ 数据（注册结果、失败邮箱删除与重试）/ 日志
+  - 注册机：概览 / 注册（单次、全自动批量）/ 数据（注册结果、Muse 安卓账号包导入与选中导出、失败邮箱删除与重试）/ 资源（导入邮箱、邮箱列表、邀请码池、代理池、运行记录）/ 日志
   - 设置：服务地址、2FA 配置（Cloudflare TOTP Worker）、邮箱配置、帮助教程摘要、关于与环境指纹
 - 应用名 **Muse Infinity**，安装身份 `com.muse.infinity`（源码命名空间保留 `com.muse.workspace.mobile` 以兼容基底代码）；图标为蓝底白线 ∞ 无限环。
 - 应用清单允许连接本机 HTTP 后端（`usesCleartextTraffic=true`）。

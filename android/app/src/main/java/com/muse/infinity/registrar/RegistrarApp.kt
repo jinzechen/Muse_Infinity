@@ -51,7 +51,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -653,53 +657,83 @@ private fun DataScreen(vm: MuseViewModel) {
 
 @Composable
 private fun RegisteredTab(vm: MuseViewModel, modifier: Modifier) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            ActionRow {
-                Btn("刷新", { vm.loadRegistered() })
-                Btn("测活本页", { vm.checkLive(vm.registered.map { it.optString("email") }) })
-                Btn("一键配置 2FA", { vm.configureAll2fa() })
-            }
-        }
-        item {
-            val filters = listOf(
-                "all" to "全部", "redeemed" to "已兑换", "activated" to "已激活",
-                "has_own_code" to "有码", "live" to "测活正常", "token_invalid" to "失效",
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                filters.forEach { (key, label) ->
-                    FilterChip(
-                        selected = vm.regFilter == key,
-                        onClick = { vm.changeRegFilter(key) },
-                        label = { Text(label) },
-                    )
+    val selected = remember { mutableStateListOf<String>() }
+    var showImport by remember { mutableStateOf(false) }
+    var showExport by remember { mutableStateOf(false) }
+    LaunchedEffect(vm.registered.size) {
+        val valid = vm.registered.map { it.optString("email") }.toSet()
+        selected.removeAll { it !in valid }
+    }
+    Box(modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                ActionRow {
+                    Btn("刷新", { vm.loadRegistered() })
+                    Btn("测活本页", { vm.checkLive(vm.registered.map { it.optString("email") }) })
+                    Btn("一键配置 2FA", { vm.configureAll2fa() })
                 }
             }
+            item {
+                ActionRow {
+                    Btn("导入 Muse 安卓", { showImport = true }, primary = true)
+                    Btn("全选 / 取消", {
+                        val all = vm.registered.map { it.optString("email") }
+                        if (selected.size == all.size && all.isNotEmpty()) selected.clear()
+                        else { selected.clear(); selected.addAll(all) }
+                    })
+                    Btn("导出选中 Muse 包 (${selected.size})", { showExport = true }, enabled = selected.isNotEmpty())
+                }
+            }
+            item {
+                val filters = listOf(
+                    "all" to "全部", "redeemed" to "已兑换", "activated" to "已激活",
+                    "has_own_code" to "有码", "live" to "测活正常", "token_invalid" to "失效",
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    filters.forEach { (key, label) ->
+                        FilterChip(
+                            selected = vm.regFilter == key,
+                            onClick = { vm.changeRegFilter(key) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+            if (vm.registered.isEmpty()) {
+                item { Text("暂无注册结果", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.outline) }
+            }
+            items(vm.registered, key = { it.optString("email") }) { row ->
+                val email = row.optString("email")
+                RegisteredCard(
+                    vm, row,
+                    checked = email in selected,
+                    onChecked = { if (email in selected) selected.remove(email) else selected.add(email) },
+                )
+            }
         }
-        if (vm.registered.isEmpty()) {
-            item { Text("暂无注册结果", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.outline) }
-        }
-        items(vm.registered, key = { it.optString("email") }) { row ->
-            RegisteredCard(vm, row)
-        }
+        if (showImport) MuseImportDialog(vm) { showImport = false }
+        if (showExport) MuseExportDialog(vm, selected.toList()) { showExport = false }
     }
 }
 
 @Composable
-private fun RegisteredCard(vm: MuseViewModel, row: JSONObject) {
+private fun RegisteredCard(vm: MuseViewModel, row: JSONObject, checked: Boolean, onChecked: () -> Unit) {
     val email = row.optString("email")
     val has2fa = row.optInt("has_2fa") == 1 || row.optBoolean("has_2fa")
     val live = row.obj("live_check")
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     SectionCard {
-        Text(email, fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = checked, onCheckedChange = { onChecked() })
+            Text(email, fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Badge(statusText(row.optString("status")), statusColor(row.optString("status")))
             if (has2fa) Badge("已配置 2FA", Color(0xFF34C759)) else Badge("未配置 2FA", Color(0xFF8E8E93))
@@ -954,6 +988,109 @@ private fun RunsTab(vm: MuseViewModel) {
             }
         }
     }
+}
+
+@Composable
+private fun MuseImportDialog(vm: MuseViewModel, onDismiss: () -> Unit) {
+    var format by remember { mutableStateOf("bundle") }
+    var text by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var proxy by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<JSONObject?>(null) }
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            try {
+                val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (content.isNotEmpty()) text = content
+            } catch (e: Exception) {
+                vm.message = "读取文件失败: ${e.message}"
+            }
+        }
+    }
+    val res = result
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("导入 Muse 安卓账号") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = format == "bundle", onClick = { format = "bundle" }, label = { Text("加密账号包") })
+                    FilterChip(selected = format == "cookie", onClick = { format = "cookie" }, label = { Text("Cookie 文本") })
+                }
+                if (format == "bundle") {
+                    Field("迁移密码（导出时设置的密码）", password, { password = it }, password = true)
+                } else {
+                    Field("账号名称（可留空）", name, { name = it })
+                    Field("邮箱地址（可留空自动匹配）", email, { email = it })
+                }
+                Field("可选静态代理（Cookie 文本可绑定）", proxy, { proxy = it })
+                ActionRow { Btn("选择 .muse-account 文件", { picker.launch("*/*") }) }
+                Field(
+                    if (format == "bundle") ".muse-account 文件内容（可粘贴）" else "Cookie 请求头（例如 hatch_sess=...; hatch_vml=...）",
+                    text, { text = it }, singleLine = false,
+                )
+                if (res != null) {
+                    Text("已导入 ${res.optInt("count")} 个账号，失败 ${res.optJSONArray("errors")?.length() ?: 0} 个", fontSize = 12.sp, color = Color(0xFF34C759))
+                    res.arr("imported").forEach {
+                        Text("✅ ${it.optString("email")}" + if (it.optString("proxy").isNotBlank()) " · ${it.optString("proxy")}" else "", fontSize = 11.sp)
+                    }
+                    res.arr("errors").forEach {
+                        Text("⚠ 第${it.optInt("index")}个 ${it.optString("name")}: ${it.optString("error")}", fontSize = 11.sp, color = Color(0xFFFF9F0A))
+                    }
+                    val proxyList = res.optJSONArray("proxies")
+                    if (proxyList != null && proxyList.length() > 0) {
+                        val joined = (0 until proxyList.length()).map { proxyList.optString(it) }.filter { it.isNotBlank() }
+                        if (joined.isNotEmpty()) Text("账号包内代理：${joined.joinToString("、")}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && text.isNotBlank(), onClick = {
+                busy = true
+                vm.importMuseAndroid(format, text, password, name, email, proxy) { r ->
+                    result = r; busy = false
+                }
+            }) { Text(if (busy) "导入中…" else "导入到注册结果") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("关闭") } },
+    )
+}
+
+@Composable
+private fun MuseExportDialog(vm: MuseViewModel, emails: List<String>, onDismiss: () -> Unit) {
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var proxy by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("导出 Muse 安卓加密账号包") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("将选中的 ${emails.size} 个账号导出为 Kongbai333/muse-android 的 .muse-account（PBKDF2-HMAC-SHA256 + AES-256-GCM）。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Field("迁移密码（至少 8 个字节）", password, { password = it }, password = true)
+                Field("确认密码", confirm, { confirm = it }, password = true)
+                Field("附带静态代理（可选）", proxy, { proxy = it })
+                if (error.isNotBlank()) Text(error, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && emails.isNotEmpty(), onClick = {
+                if (password.toByteArray().size < 8) { error = "密码至少 8 个字节"; return@TextButton }
+                if (password != confirm) { error = "两次密码不一致"; return@TextButton }
+                error = ""
+                busy = true
+                vm.exportMuseAndroid(emails, password, proxy) { ok -> busy = false; if (ok) onDismiss() }
+            }) { Text(if (busy) "生成中…" else "生成加密账号包") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("取消") } },
+    )
 }
 
 // ──────────────────────────── 日志 ────────────────────────────

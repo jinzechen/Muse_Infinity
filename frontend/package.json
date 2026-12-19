@@ -1,6 +1,6 @@
 {
   "name": "muse-register-webui",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Muse Infinity 邮箱、代理与账号管理工作台 (Vue3 + Element Plus)",

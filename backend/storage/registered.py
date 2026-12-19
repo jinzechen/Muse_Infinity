@@ -306,3 +306,16 @@ def delete_all_registered() -> int:
         con = _conn()
         rc = con.execute("DELETE FROM registered")
         return rc.rowcount
+
+
+def find_registered_email_by_session(session_token: str) -> Optional[str]:
+    """按 hatch_sess 会话值反查注册结果邮箱（用于 Muse 安卓账号包导入时匹配已有账号）。"""
+    token = (session_token or "").strip()
+    if not token:
+        return None
+    con = _conn()
+    row = con.execute(
+        "SELECT email FROM registered WHERE session_token=? OR cookie_header=? OR cookie_header LIKE ? LIMIT 1",
+        (token, f"hatch_sess={token}", f"%hatch_sess={token}%"),
+    ).fetchone()
+    return str(row["email"]) if row else None

@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useConfirm } from '@/composables/useConfirm'
 import { copyText, fmtTime } from '@/api/request'
@@ -11,6 +12,8 @@ import CredentialDialog from '@/components/registered/CredentialDialog.vue'
 import ExportDialog from '@/components/registered/ExportDialog.vue'
 import RedeemDialog from '@/components/registered/RedeemDialog.vue'
 import TwoFactorDialog from '@/components/registered/TwoFactorDialog.vue'
+import MuseExportDialog from '@/components/registered/MuseExportDialog.vue'
+import MuseImportDialog from '@/components/registered/MuseImportDialog.vue'
 import { useCredentials } from '@/composables/useCredentials'
 import { useLiveCheck } from '@/features/registered/useLiveCheck'
 import { useRedemption } from '@/features/registered/useRedemption'
@@ -20,7 +23,8 @@ import { REGISTERED_PAGE_SIZE as PAGE_SIZE, useRegisteredList } from '@/features
 import ProxySelect from '@/components/ProxySelect.vue'
 
 const { form } = storeToRefs(useFormStore())
-const { list: proxyList } = storeToRefs(useProxyStore())
+const proxyStore = useProxyStore()
+const { list: proxyList } = storeToRefs(proxyStore)
 const statsStore = useStatsStore()
 const { invites } = storeToRefs(statsStore)
 const runtime = useRuntimeStore()
@@ -57,7 +61,7 @@ const {
   count: exportCount, filename: exportFilename, label: exportLabel,
   emails: exportedEmails, deleting: deletingExported, buttonText: exportBtnText,
   loadFormats: loadExportFormats, run: doExport, download: downloadExport,
-  downloadAndDelete,
+  downloadAndDelete, museVisible, museSaving, submitMuseExport,
 } = useExport({ selected, confirm, statsStore, runtime, load })
 const {
   visible: credVisible, email: credEmail, data: credData,
@@ -70,6 +74,14 @@ const {
 
 function openRedeemOne(row) { openRedeem([row.email]) }
 function openRedeemSelected() { openRedeem(selected.value.map(row => row.email)) }
+
+const museImportVisible = ref(false)
+async function onMuseImported(result) {
+  if (result?.proxies?.length) proxyStore.append(result.proxies.join('\n'))
+  statsStore.refresh()
+  runtime.bumpData()
+  await load(false)
+}
 
 function isSelected(row) {
   return selected.value.some(item => item.email === row.email)
@@ -144,6 +156,9 @@ function statusOf(row) { return REG_STATUS[row.status] || { type: 'info', text: 
 
         <el-button type="danger" plain :disabled="!selected.length" @click="deleteSelected">
           删除选中 ({{ selected.length }})
+        </el-button>
+        <el-button type="success" plain @click="museImportVisible = true">
+          <el-icon><Upload /></el-icon>导入 Muse 安卓账号
         </el-button>
         <el-button type="danger" plain @click="deleteAll">清空全部</el-button>
         <span v-if="checkResult" class="hint tool-result">{{ checkResult }}</span>
@@ -296,6 +311,11 @@ function statusOf(row) { return REG_STATUS[row.status] || { type: 'info', text: 
         v-model:auto-pool="redeemAutoPool" :emails="redeemEmails"
         :remaining-uses="invites.remaining_uses" :saving="redeemSaving" @submit="submitRedeem"
       />
+      <MuseExportDialog
+        v-model:visible="museVisible" :count="selected.length" :loading="museSaving"
+        @submit="submitMuseExport"
+      />
+      <MuseImportDialog v-model:visible="museImportVisible" @imported="onMuseImported" />
     </el-card>
   </div>
 </template>

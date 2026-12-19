@@ -95,6 +95,21 @@ FORMATS: list[ExportFormat] = [
         note="含收件链接，请妥善保管",
     ),
     ExportFormat(
+        id="muse_cookie_header",
+        label="Muse 安卓 Cookie 文本（单账号请求头）",
+        filename="muse_cookie_header.txt",
+        render=lambda r: _s(r, "cookie_header") or (f'hatch_sess={_s(r, "session_token")}' if _s(r, "session_token") else ""),
+        note="用于 Muse 安卓「Cookie文本」导入",
+    ),
+    ExportFormat(
+        id="muse_android_encrypted",
+        label="Muse 安卓加密账号包 (.muse-account)",
+        filename="Muse-Accounts.muse-account",
+        mode="muse_android",
+        mime="application/octet-stream",
+        note="需设置迁移密码；Kongbai333/muse-android 协议",
+    ),
+    ExportFormat(
         id="json_all",
         label="完整 JSON 文件 (.json 下载)",
         filename="muse_accounts.json",

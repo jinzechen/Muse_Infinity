@@ -75,6 +75,22 @@ class SaveBoundTwoFactorReq(BaseModel):
     factor_id: str = Field("muse", max_length=128)
 
 
+class MuseExportReq(BaseModel):
+    emails: Optional[list[str]] = None
+    all: bool = False
+    password: str = Field(..., min_length=1, max_length=1024)
+    proxy: str = Field("", max_length=1024)
+
+
+class MuseImportReq(BaseModel):
+    format: Literal["bundle", "cookie"] = "bundle"
+    text: str = Field(..., min_length=1)
+    password: str = Field("", max_length=1024)
+    name: str = Field("", max_length=128)
+    email: str = Field("", max_length=320)
+    proxy: str = Field("", max_length=1024)
+
+
 class DeleteFailedEmailsReq(BaseModel):
     emails: Optional[list[str]] = None
     all: bool = False
