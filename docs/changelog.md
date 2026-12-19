@@ -2,6 +2,12 @@
 
 版本号以 [`frontend/package.json`](../frontend/package.json) 为准。
 
+## 1.2.1（独立安装身份，2026-12-19）
+
+- 明确与原生 Muse（`com.muse.workspace.mobile`）并行安装：本应用安装身份为 `com.muse.infinity`，启动器名称改为「Muse Infinity」，图标改为蓝底白线 ∞ 无限环，便于桌面区分，不会覆盖或卸载原生 Muse。
+- 应用内部界面（会话/账号/工作室/代理）保持 Muse 原版布局、色板与字体不变，仅在侧栏保留「注册机」入口。
+- Android versionCode 4 / versionName 1.2.1；文档与版本徽章同步。
+
 ## 1.2.0（外观与注册资料对齐 Muse，2026-12-19）
 
 - 注册资料默认姓名池改为易读中文姓名（如 王伟、李娜），不再生成片假名日文名；默认语言改为 zh-CN（仍带 zh-CN/zh/en 的 Accept-Language，并保持 JP region 以兼容日本节点引导），高级参数中可切换中文 / 日本語 / English。
