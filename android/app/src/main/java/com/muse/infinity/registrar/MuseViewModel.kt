@@ -876,7 +876,7 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
     fun importRegisteredToMuse(email: String) = launchSafe {
         val target = email.trim().lowercase()
         if (target.isBlank()) return@launchSafe
-        val listener = RegistrarBridge.listener
+        val listener = RegistrarBridge.getListener()
         if (listener == null) {
             toast("账号模块未就绪，请在应用主界面操作")
             return@launchSafe
@@ -896,7 +896,7 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importAllRegisteredToMuse() = launchSafe {
-        val listener = RegistrarBridge.listener
+        val listener = RegistrarBridge.getListener()
         if (listener == null) { toast("账号模块未就绪"); return@launchSafe }
         loadRegistered()
         val pending = registered.map { it.optString("email").lowercase() }
