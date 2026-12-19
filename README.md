@@ -1,6 +1,6 @@
 # Muse Infinity
 
-[![版本](https://img.shields.io/badge/version-1.3.0-blue)](docs/changelog.md)
+[![版本](https://img.shields.io/badge/version-1.4.0-blue)](docs/changelog.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](requirements/runtime.txt)
 [![许可证](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE)
 

@@ -677,7 +677,15 @@ public final class MainActivity extends AppCompatActivity implements MuseWeb.Hos
 
     @Override public void openProxyManager() { showScreen(PROXIES); }
 
+    private boolean registrarShowsBackend = false;
+
     @Override public void openRegistrar() {
+        registrarShowsBackend = false;
+        showScreen(REGISTRAR);
+    }
+
+    @Override public void openBackend() {
+        registrarShowsBackend = true;
         showScreen(REGISTRAR);
     }
 
@@ -873,7 +881,10 @@ public final class MainActivity extends AppCompatActivity implements MuseWeb.Hos
         screen = next;
         if (videoView == null) root.setBackgroundColor(rootColor());
         if (next == REGISTRAR) {
-            body.addView(com.muse.infinity.registrar.RegistrarHost.createView(this), new FrameLayout.LayoutParams(-1, -1));
+            body.addView(registrarShowsBackend
+                    ? com.muse.infinity.registrar.RegistrarHost.createBackendView(this)
+                    : com.muse.infinity.registrar.RegistrarHost.createView(this),
+                new FrameLayout.LayoutParams(-1, -1));
         } else {
             body.addView(next == WEB ? renderWeb() : next == PROXIES ? renderProxyManager() : renderStudio(),
                 new FrameLayout.LayoutParams(-1, -1));

@@ -29,6 +29,7 @@ final class AccountSidebar extends FrameLayout {
         void openStudio();
         void openProxyManager();
         void openRegistrar();
+        void openBackend();
         void createStudioSession();
         void selectStudioSession(StudioSession session);
         void deleteStudioSessions(List<StudioSession> sessions);
@@ -131,6 +132,13 @@ final class AccountSidebar extends FrameLayout {
         LinearLayout.LayoutParams registrarPosition = new LinearLayout.LayoutParams(-2, -2);
         registrarPosition.setMarginStart(ui.dp(18));
         tabBar.addView(registrarColumn, registrarPosition);
+        LinearLayout backendColumn = ui.column();
+        TextView backendTab = ui.text("后端", 13.5f, MUTED, REGULAR);
+        View backendLine = new View(context);
+        tab(backendColumn, backendTab, backendLine, host::openBackend);
+        LinearLayout.LayoutParams backendPosition = new LinearLayout.LayoutParams(-2, -2);
+        backendPosition.setMarginStart(ui.dp(18));
+        tabBar.addView(backendColumn, backendPosition);
         tabBar.addView(ui.spacer());
         addButton = ui.compactIconButton(R.drawable.ic_add, "新建会话", INK, this::addToSection);
         tabBar.addView(addButton);

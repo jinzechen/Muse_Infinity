@@ -126,14 +126,16 @@ private val Tabs = listOf(
     TabItem("会话", "◎"),
     TabItem("账号", "▤"),
     TabItem("注册机", "▦"),
+    TabItem("后端", "▣"),
     TabItem("设置", "⚙"),
 )
 
 @Composable
-fun RegistrarApp(vm: MuseViewModel = viewModel()) {
+fun RegistrarApp(vm: MuseViewModel = viewModel(), initialTab: Int = 0) {
     val dark = isSystemInDarkTheme()
     val snackbarHostState = remember { SnackbarHostState() }
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(initialTab.coerceIn(0, Tabs.lastIndex)) }
+    LaunchedEffect(initialTab) { tab = initialTab.coerceIn(0, Tabs.lastIndex) }
     var selectedAccount by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(vm.message) {
@@ -199,7 +201,7 @@ fun RegistrarApp(vm: MuseViewModel = viewModel()) {
                                 tab = index
                                 if (index == 1) vm.loadRegistered()
                                 if (index == 2) vm.refreshStats()
-                                if (index == 3) {
+                                if (index == 4) {
                                     vm.loadTwoFactor()
                                     vm.loadMailConfig()
                                 }
@@ -224,7 +226,8 @@ fun RegistrarApp(vm: MuseViewModel = viewModel()) {
                         tab = 0
                     }
                     2 -> MachineScreen(vm)
-                    3 -> SettingsScreen(vm)
+                    3 -> BackendConsoleScreen(vm)
+                    4 -> SettingsScreen(vm)
                 }
             }
         }
@@ -242,6 +245,45 @@ fun RegistrarApp(vm: MuseViewModel = viewModel()) {
             )
         }
     }
+}
+
+@Composable
+private fun BackendConsoleScreen(vm: MuseViewModel) {
+    var webRef by remember { mutableStateOf<WebView?>(null) }
+    val url = vm.serverUrl
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(url, fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+            Btn("刷新", { webRef?.reload() })
+            Btn("返回", { if (webRef?.canGoBack() == true) webRef?.goBack() })
+        }
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    layoutParams = android.view.ViewGroup.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.databaseEnabled = true
+                    settings.loadWithOverviewMode = true
+                    settings.useWideViewPort = true
+                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                    webViewClient = WebViewClient()
+                    webChromeClient = WebChromeClient()
+                    webRef = this
+                    loadUrl(url)
+                }
+            },
+        )
+    }
+    LaunchedEffect(url) { webRef?.loadUrl(url) }
 }
 
 @Composable
