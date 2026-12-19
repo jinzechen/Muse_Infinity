@@ -60,8 +60,9 @@ def activate_session(self, frl_access_token, *, parse_onboarding):
     if onboarding["state"] != "disclosure":
         import logging
         logging.getLogger("muse.client").warning(
-            "session bootstrap 页面解析失败: reason=%s status=%s url=%s html_len=%s",
+            "session bootstrap 页面解析失败: reason=%s status=%s url=%s html_len=%s texts=%s versions=%s",
             onboarding.get("reason"), response.status_code, url, len(response.text or ""),
+            onboarding.get("text_count"), onboarding.get("versions") or onboarding.get("version_count"),
         )
         raise MuseError(f"disclosure_context_unresolved ({onboarding.get('reason')})")
     onboarding["source_url"] = urlunsplit(("https", final.hostname, final.path or "/", "", ""))

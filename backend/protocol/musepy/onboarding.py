@@ -64,7 +64,11 @@ def parse_onboarding(html):
     versions = list(dict.fromkeys(v for _, v in disclosures
                                   if isinstance(v, str) and v.strip()))
     if len(texts) != 1 or len(versions) != 1:
-        return {"state": "unresolved", "reason": "disclosure_context_unresolved"}
+        return {
+            "state": "unresolved", "reason": "disclosure_context_unresolved",
+            "text_count": len(texts), "version_count": len(versions),
+            "versions": versions[:3],
+        }
     if versions[0] != "HATCH_ROW_v0":
         return {
             "state": "unresolved",
