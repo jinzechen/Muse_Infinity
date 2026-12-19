@@ -101,3 +101,16 @@ def test_session_redirect_rejects_untrusted_target_before_another_request(locati
         client.activate_session('offline-token')
     client.s.post.assert_called_once()
     client.s.get.assert_not_called()
+
+
+def test_send_otp_zh_cn_still_declares_jp_region():
+    client = offline_client()
+    client.raw_lang = 'zh-CN'
+    client.lang = 'zh-CN,zh;q=0.9,en;q=0.8'
+    client.s.post.return_value = SimpleNamespace(status_code=201, json=lambda: {})
+    client.send_otp('offline@example.test')
+    data = json.loads(client.s.post.call_args.kwargs['data'])
+    assert data == {'contact_point': 'offline@example.test', 'region': 'JP'}
+    assert client.s.post.call_args.kwargs['headers']['accept-language'] == 'zh-CN,zh;q=0.9,en;q=0.8'
+    client.send_otp('offline@example.test', region='auto')
+    assert json.loads(client.s.post.call_args.kwargs['data']) == {'contact_point': 'offline@example.test'}

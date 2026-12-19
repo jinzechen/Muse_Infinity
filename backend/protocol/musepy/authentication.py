@@ -43,9 +43,12 @@ def _auth_headers(self):
 
 def send_otp(self, email, region=None):
     body = {"contact_point": email}
-    if region is None and self.raw_lang.lower().startswith("ja"):
+    # region 是向服务端声明账号所属地区（引导/地区门用），与界面语言无关。
+    # 之前仅日文才带 region=JP，中文在非日本出口（如香港节点）会被服务端按出口 IP
+    # 判定到不支持的地区，导致 register-completion 403 registrationBlocked。
+    if region is None:
         region = "JP"
-    if region:
+    if region and region != "auto":
         body["region"] = region
     r = self.s.post(
         BASE + "/api/auth/native/send-otp",

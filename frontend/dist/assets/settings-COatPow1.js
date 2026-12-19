@@ -1,1 +1,0 @@
-import{J as t}from"./index-KTpM0lus.js";const o=(s=!1)=>t.get("/api/mail/providers",{params:{pooled_only:s}}),i=()=>t.get("/api/settings/mail"),e=s=>t.post("/api/settings/mail",s),n=()=>t.post("/api/settings/mail/test"),g=()=>t.get("/api/settings/2fa"),p=s=>t.post("/api/settings/2fa",s),c=()=>t.post("/api/settings/2fa/test");export{i as a,g as b,c,p as d,o as g,e as s,n as t};

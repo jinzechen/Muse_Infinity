@@ -2,6 +2,12 @@
 
 版本号以 [`frontend/package.json`](../frontend/package.json) 为准。
 
+## 1.5.2（修复中文提交资料 403，2026-12-19）
+
+- 修复 `send-otp` 只有日文才附带 `region: JP` 的问题：中文语言下在非日本出口（例如香港节点）会被服务端按出口 IP 判定为不支持地区，进而在 `register-completion` 返回 403 registrationBlocked；现默认声明 region=JP（与界面语言无关），`region="auto"` 可显式关闭。
+- session bootstrap 页面解析失败时记录 reason/状态码/URL/页面长度到日志，便于定位 `disclosure_context_unresolved`。
+- 版本 1.5.2 / versionCode 9。
+
 ## 1.5.1（一键复制日志与失败诊断，2026-12-19）
 
 - 单次注册卡片新增「一键复制运行日志」按钮：复制本次 run_id、邮箱、阶段、状态、失败原因分析建议与本次运行产生的全部日志到剪贴板。

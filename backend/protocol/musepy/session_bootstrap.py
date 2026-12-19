@@ -58,6 +58,11 @@ def activate_session(self, frl_access_token, *, parse_onboarding):
     if onboarding["state"] == "waitlist":
         raise MuseError("region_waitlist")
     if onboarding["state"] != "disclosure":
+        import logging
+        logging.getLogger("muse.client").warning(
+            "session bootstrap 页面解析失败: reason=%s status=%s url=%s html_len=%s",
+            onboarding.get("reason"), response.status_code, url, len(response.text or ""),
+        )
         raise MuseError(f"disclosure_context_unresolved ({onboarding.get('reason')})")
     onboarding["source_url"] = urlunsplit(("https", final.hostname, final.path or "/", "", ""))
     self.onboarding = onboarding
