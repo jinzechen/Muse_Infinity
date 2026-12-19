@@ -80,7 +80,7 @@ class MuseFlow:
         *,
         proxy: Optional[str] = None,
         impersonate: str = "chrome142",
-        lang: str = "ja",
+        lang: str = "zh-CN",
         otp_timeout: int = 45,
         manual_otp: bool = False,
         manual_timeout: int = 300,
@@ -103,7 +103,7 @@ class MuseFlow:
     ):
         self.proxy = (proxy or "").strip() or None
         self.impersonate = (impersonate or "chrome142").strip()
-        self.lang = (lang or "ja").strip()
+        self.lang = (lang or "zh-CN").strip()
         self.otp_timeout = max(15, int(otp_timeout or 45))
         self.manual_otp = manual_otp
         self.manual_timeout = manual_timeout
@@ -162,12 +162,12 @@ from . import maintenance as _maintenance
 
 
 def check_account_live(cred: dict, *, proxy: Optional[str] = None, impersonate: str = "chrome142",
-                       lang: str = "ja", fetch_own_code: bool = True) -> dict:
+                       lang: str = "zh-CN", fetch_own_code: bool = True) -> dict:
     return _maintenance.check_account_live(cred, proxy=proxy, impersonate=impersonate, lang=lang,
                                           fetch_own_code=fetch_own_code, client_factory=MuseClient)
 
 
 def redeem_registered_account(cred: dict, invite_code: str, *, proxy: Optional[str] = None,
-                              impersonate: str = "chrome142", lang: str = "ja") -> dict:
+                              impersonate: str = "chrome142", lang: str = "zh-CN") -> dict:
     return _maintenance.redeem_registered_account(cred, invite_code, proxy=proxy, impersonate=impersonate,
                                                  lang=lang, client_factory=MuseClient)

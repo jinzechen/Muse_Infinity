@@ -67,10 +67,16 @@ from backend.protocol.musepy.authentication import parse_two_factor_methods
 class MuseClient:
     """一个账号 = 一个 Session（一个出口 IP）"""
 
-    def __init__(self, proxy=None, impersonate="chrome142", lang="ja", timeout=60):
+    def __init__(self, proxy=None, impersonate="chrome142", lang="zh-CN", timeout=60):
         self.fp = impersonate
-        self.lang = "ja,en-US;q=0.9,en;q=0.8" if lang == "ja" else lang
-        self.raw_lang = lang
+        raw_lang = (lang or "zh-CN").strip()
+        if raw_lang.lower().startswith("ja"):
+            self.lang = "ja,en-US;q=0.9,en;q=0.8"
+        elif raw_lang.lower().startswith("zh"):
+            self.lang = "zh-CN,zh;q=0.9,en;q=0.8"
+        else:
+            self.lang = raw_lang
+        self.raw_lang = raw_lang
         self.proxy = normalize_proxy(proxy)
         self.timeout = timeout
         raw_session = cr.Session(

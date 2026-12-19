@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -63,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -78,42 +80,44 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.muse.workspace.mobile.BuildConfig
+import com.muse.workspace.mobile.R as MuseR
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// 使用 Kongbai333/muse-android 原版「暗房 / 白昼」色板与 Inter 字体，保持与 Muse 外观一致。
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF0071EC),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD6E9FF),
-    onPrimaryContainer = Color(0xFF001D36),
-    secondary = Color(0xFF0062CE),
-    background = Color(0xFFF2F2F7),
-    onBackground = Color(0xFF000000),
+    primary = Color(0xFFE84D2B),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0x1AE84D2B),
+    onPrimaryContainer = Color(0xFF141413),
+    secondary = Color(0xFF52525B),
+    background = Color(0xFFF6F6F4),
+    onBackground = Color(0xFF141413),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF000000),
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF3C3C43),
-    outline = Color(0xFF8E8E93),
-    error = Color(0xFFD70015),
+    onSurface = Color(0xFF141413),
+    surfaceVariant = Color(0xFFECECE8),
+    onSurfaceVariant = Color(0xFF52525B),
+    outline = Color(0xFFCFCFC7),
+    error = Color(0xFFEF4444),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF0A84FF),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF0B3A69),
-    onPrimaryContainer = Color(0xFFD6E9FF),
-    secondary = Color(0xFF3F9EFF),
-    background = Color(0xFF000000),
-    onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF1C1C1E),
-    onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF2C2C2E),
-    onSurfaceVariant = Color(0xFFEBEBF5),
-    outline = Color(0xFF636366),
-    error = Color(0xFFFF453A),
+    primary = Color(0xFFFF5A36),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0x24FF5A36),
+    onPrimaryContainer = Color(0xFFF4F4F6),
+    secondary = Color(0xFFA1A1AA),
+    background = Color(0xFF0E0E10),
+    onBackground = Color(0xFFF4F4F6),
+    surface = Color(0xFF161619),
+    onSurface = Color(0xFFF4F4F6),
+    surfaceVariant = Color(0xFF222227),
+    onSurfaceVariant = Color(0xFFA1A1AA),
+    outline = Color(0xFF3A3A44),
+    error = Color(0xFFEF4444),
 )
 
 private data class TabItem(val label: String, val icon: String)
@@ -140,12 +144,39 @@ fun RegistrarApp(vm: MuseViewModel = viewModel()) {
         }
     }
 
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
+    val museFont = FontFamily(
+        Font(MuseR.font.inter_regular, FontWeight.Normal),
+        Font(MuseR.font.inter_medium, FontWeight.Medium),
+        Font(MuseR.font.inter_semibold, FontWeight.SemiBold),
+        Font(MuseR.font.inter_bold, FontWeight.Bold),
+    )
+    MaterialTheme(
+        colorScheme = if (dark) DarkColors else LightColors,
+        typography = Typography().let { base ->
+            androidx.compose.material3.Typography(
+                displayLarge = base.displayLarge.copy(fontFamily = museFont),
+                displayMedium = base.displayMedium.copy(fontFamily = museFont),
+                displaySmall = base.displaySmall.copy(fontFamily = museFont),
+                headlineLarge = base.headlineLarge.copy(fontFamily = museFont),
+                headlineMedium = base.headlineMedium.copy(fontFamily = museFont),
+                headlineSmall = base.headlineSmall.copy(fontFamily = museFont),
+                titleLarge = base.titleLarge.copy(fontFamily = museFont, fontWeight = FontWeight.SemiBold),
+                titleMedium = base.titleMedium.copy(fontFamily = museFont),
+                titleSmall = base.titleSmall.copy(fontFamily = museFont),
+                bodyLarge = base.bodyLarge.copy(fontFamily = museFont),
+                bodyMedium = base.bodyMedium.copy(fontFamily = museFont),
+                bodySmall = base.bodySmall.copy(fontFamily = museFont),
+                labelLarge = base.labelLarge.copy(fontFamily = museFont),
+                labelMedium = base.labelMedium.copy(fontFamily = museFont),
+                labelSmall = base.labelSmall.copy(fontFamily = museFont),
+            )
+        },
+    ) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text("Muse Infinity · ${Tabs[tab].label}", fontWeight = FontWeight.SemiBold) },
+                    title = { Text(Tabs[tab].label, fontWeight = FontWeight.SemiBold) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
                     ),
@@ -1219,11 +1250,12 @@ private fun SettingsScreen(vm: MuseViewModel) {
             Text("零基础流程：邮箱配置 → 导入/自动建邮箱 → 代理池 → 单次注册/全自动批量 → 激活 → 兑换 → 绑定 2FA → 分享链接。", fontSize = 12.sp)
             Text("名词：TOTP 是基于时间的一次性密码；本 App 的验证码统一由你部署的 Cloudflare Worker 生成，链接格式 <Worker>/tok/<密钥>。", fontSize = 12.sp)
             Text("失败处理：先在「注册机 → 数据 → 失败邮箱」查看错误分类；测活 403 表示会话无 Hatch 权限/未激活，可点击补兑或在「会话」网页中人工接管。", fontSize = 12.sp)
+            Text("资料姓名默认使用易读的中文姓名。原开源注册工具都不会上传照片；如果在 Muse 网页登录时弹出认证自拍 / 身份验证页面，那是 Meta 对登录的风控验证，与注册工具无关，本工具不会自动化或上传任何照片，可放弃该账号或按原站要求人工处理。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("完整教程和名词解释同时保存在仓库 docs/tutorial.md，以及网页控制台的「帮助」页。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         SectionCard("关于") {
-            Text("Muse Infinity 原生安卓客户端", fontWeight = FontWeight.SemiBold)
+            Text("Muse 注册机", fontWeight = FontWeight.SemiBold)
             Text("版本 ${BuildConfig.VERSION_NAME}", fontSize = 13.sp)
             Text("环境指纹 ${BuildConfig.BUILD_FINGERPRINT}", fontSize = 12.sp, fontFamily = FontFamily.Monospace)
             Text("纯 Kotlin + Jetpack Compose + OkHttp 原生开发；Muse 页面仅在 AndroidView 中加载真实网页；遵循 Maple_Code 风格的环境指纹构建与发布流程。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

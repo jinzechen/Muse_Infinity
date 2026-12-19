@@ -20,7 +20,7 @@ class RegisterReq(BaseModel):
     manual_timeout: int = Field(300, ge=60, le=900)
     proxy: str = ""
     otp_timeout: int = Field(45, ge=15, le=300)
-    lang: str = "ja"
+    lang: str = "zh-CN"
     impersonate: str = "chrome142"
     first_name: str = ""
     last_name: str = ""
@@ -61,7 +61,7 @@ class AutoLoopStartReq(BaseModel):
     otp_timeout: int = Field(120, ge=15, le=300)
     cool_down_seconds: float = Field(1.0, ge=0, le=120, allow_inf_nan=False)
     target_count: int = Field(0, ge=0, le=100000)
-    lang: str = "ja"
+    lang: str = "zh-CN"
     impersonate: str = "chrome142"
     send_caa: bool = True
     send_falco: bool = True
@@ -180,7 +180,7 @@ class RetryFailedReq(BaseModel):
     concurrency: int = Field(2, ge=1, le=5)
     proxy: str = ""
     otp_timeout: int = Field(120, ge=15, le=300)
-    lang: str = "ja"
+    lang: str = "zh-CN"
     impersonate: str = "chrome142"
     send_caa: bool = True
     send_falco: bool = True

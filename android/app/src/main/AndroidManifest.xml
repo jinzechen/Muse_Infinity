@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
         android:icon="@drawable/ic_muse"
-        android:label="Muse Infinity"
+        android:label="Muse"
         android:theme="@style/MuseTheme"
         android:usesCleartextTraffic="true">
         <activity

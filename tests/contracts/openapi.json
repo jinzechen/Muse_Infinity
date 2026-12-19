@@ -1939,7 +1939,7 @@
           "lang": {
             "type": "string",
             "title": "Lang",
-            "default": "ja"
+            "default": "zh-CN"
           },
           "impersonate": {
             "type": "string",
@@ -2473,7 +2473,7 @@
           "lang": {
             "type": "string",
             "title": "Lang",
-            "default": "ja"
+            "default": "zh-CN"
           },
           "impersonate": {
             "type": "string",
@@ -2582,7 +2582,7 @@
           "lang": {
             "type": "string",
             "title": "Lang",
-            "default": "ja"
+            "default": "zh-CN"
           },
           "impersonate": {
             "type": "string",

@@ -7,7 +7,7 @@ const KEY = 'muse_register_form_v2'
 const defaults = {
   proxy: '',
   otpTimeout: 120,
-  lang: 'ja',
+  lang: 'zh-CN',
   impersonate: 'chrome142',
   // 单次注册选项
   emailMode: 'pool',

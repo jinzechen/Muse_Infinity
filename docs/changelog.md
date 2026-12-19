@@ -2,6 +2,12 @@
 
 版本号以 [`frontend/package.json`](../frontend/package.json) 为准。
 
+## 1.2.0（外观与注册资料对齐 Muse，2026-12-19）
+
+- 注册资料默认姓名池改为易读中文姓名（如 王伟、李娜），不再生成片假名日文名；默认语言改为 zh-CN（仍带 zh-CN/zh/en 的 Accept-Language，并保持 JP region 以兼容日本节点引导），高级参数中可切换中文 / 日本語 / English。
+- Android 端恢复与 Kongbai333/muse-android 一致的外观：还原原始 Muse 图标与启动器名称「Muse」、侧栏标题「Muse」、注册机页签使用相同字号/颜色/下划线样式；注册机 Compose 界面改用原版暗房(#0E0E10)/白昼(#F6F6F4)色板、强调色 #FF5A36/#E84D2B 与 Inter 字体；关闭 Release 的 R8 压缩/资源裁剪以保持原版行为与资源完整。
+- 说明更新：原有哪些注册开源工具均不上传照片，也不处理 Muse 登录后 Meta 弹出的「认证自拍/身份验证」；该页面是 Meta 登录风控验证，与注册资料无关。
+
 ## 1.1.0（Muse Android 账号包互操作，2026-12-19）
 
 - 新增 `backend/webui/services/muse_android.py`：完整实现 Kongbai333/muse-android `.muse-account` 加密账号包协议（PBKDF2-HMAC-SHA256 600000 次、AES-256-GCM、固定 AAD、严格 payload 字段校验、32 账号/256 Cookie/6MB 上限），已用其官方 ascii/unicode 合成 fixtures 验证解密、重加密与真实 Java 解析器（AccountTransferBundle/AccountTransferCrypto）互通。

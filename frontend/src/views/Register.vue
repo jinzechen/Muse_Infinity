@@ -72,7 +72,7 @@ async function run() {
       manual_timeout: form.value.manualTimeout || 300,
       proxy: proxyText(form.value),
       otp_timeout: parseInt(form.value.otpTimeout, 10) || 45,
-      lang: form.value.lang || 'ja',
+      lang: form.value.lang || 'zh-CN',
       impersonate: form.value.impersonate || 'chrome142',
       first_name: (form.value.firstName || '').trim(),
       last_name: (form.value.lastName || '').trim(),
@@ -176,8 +176,9 @@ const { copyField, copyEmailSession: copyEmailSess } = useCredentials({ errorPre
                 </el-form-item>
                 <el-form-item label="语言 (Accept-Language)">
                   <el-select v-model="form.lang">
-                    <el-option label="ja (推荐)" value="ja" />
-                    <el-option label="en-US" value="en-US" />
+                    <el-option label="中文 (zh-CN)" value="zh-CN" />
+                    <el-option label="日本語 (ja)" value="ja" />
+                    <el-option label="English (en-US)" value="en-US" />
                   </el-select>
                 </el-form-item>
                 <el-form-item label="TLS 指纹">

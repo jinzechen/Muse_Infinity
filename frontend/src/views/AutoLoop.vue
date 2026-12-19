@@ -41,7 +41,7 @@ async function start() {
       otp_timeout: parseInt(form.value.otpTimeout, 10) || 45,
       cool_down_seconds: parseFloat(form.value.autoCoolDown) || 0,
       target_count: parseInt(form.value.autoTargetCount, 10) || 0,
-      lang: form.value.lang || 'ja',
+      lang: form.value.lang || 'zh-CN',
       impersonate: form.value.impersonate || 'chrome142',
       send_caa: !!form.value.autoSendCaa,
       send_falco: !!form.value.autoSendFalco,

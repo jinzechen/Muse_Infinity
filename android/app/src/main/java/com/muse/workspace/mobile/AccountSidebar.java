@@ -96,7 +96,7 @@ final class AccountSidebar extends FrameLayout {
 
         LinearLayout heading = ui.row();
         heading.setPadding(ui.dp(20), ui.dp(4), ui.dp(8), 0);
-        TextView name = ui.text("Muse ∞", 20, INK, BOLD);
+        TextView name = ui.text("Muse", 20, INK, BOLD);
         heading.addView(name, new LinearLayout.LayoutParams(-2, -2));
         View mark = new View(context);
         mark.setBackground(ui.shape(ACCENT, 2, 0));
@@ -125,7 +125,7 @@ final class AccountSidebar extends FrameLayout {
         accountPosition.setMarginStart(ui.dp(18));
         tabBar.addView(accountColumn, accountPosition);
         LinearLayout registrarColumn = ui.column();
-        TextView registrarTab = ui.text("注册机", 13.5f, ACCENT, MEDIUM);
+        TextView registrarTab = ui.text("注册机", 13.5f, MUTED, REGULAR);
         View registrarLine = new View(context);
         tab(registrarColumn, registrarTab, registrarLine, host::openRegistrar);
         LinearLayout.LayoutParams registrarPosition = new LinearLayout.LayoutParams(-2, -2);
