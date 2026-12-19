@@ -26,13 +26,6 @@
             </intent-filter>
         </activity>
         <activity
-            android:name="com.muse.infinity.registrar.RegistrarActivity"
-            android:exported="false"
-            android:label="注册机"
-            android:theme="@style/MuseTheme"
-            android:configChanges="uiMode|orientation|screenSize|keyboardHidden"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".CrashActivity"
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />

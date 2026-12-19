@@ -45,7 +45,7 @@ import java.util.List;
 import static com.muse.workspace.mobile.MobileUi.*;
 
 public final class MainActivity extends AppCompatActivity implements MuseWeb.Host, AccountSidebar.Host {
-    private static final int STUDIO = 0, WEB = 1, PROXIES = 2;
+    private static final int STUDIO = 0, WEB = 1, PROXIES = 2, REGISTRAR = 3;
     private static final int FILE_PICKER = 610, SAVE_MEDIA = 611, REFERENCE_PICKER = 612;
     private static final String[] IMAGE_RATIOS = {"Auto", "1:1", "16:9", "9:16", "4:3", "3:4"};
     private static final String[] VIDEO_RATIOS = {"Auto", "1:1", "16:9", "9:16"};
@@ -187,8 +187,9 @@ public final class MainActivity extends AppCompatActivity implements MuseWeb.Hos
             @Override public void imported() { importedAccounts(); }
             @Override public void notice(String text) { message(text); }
         });
+        com.muse.infinity.registrar.RegistrarBridge.setListener(this::importBundleFromRegistrar);
         if (state != null) {
-            screen = Math.max(STUDIO, Math.min(PROXIES, state.getInt("screen", STUDIO)));
+            screen = Math.max(STUDIO, Math.min(REGISTRAR, state.getInt("screen", STUDIO)));
             video = state.getBoolean("video");
             prompt = state.getString("prompt", "");
             ratio = state.getString("ratio", "Auto");
@@ -677,12 +678,12 @@ public final class MainActivity extends AppCompatActivity implements MuseWeb.Hos
     @Override public void openProxyManager() { showScreen(PROXIES); }
 
     @Override public void openRegistrar() {
-        sidebar.close(true);
-        try {
-            startActivity(new Intent(this, com.muse.infinity.registrar.RegistrarActivity.class));
-        } catch (RuntimeException error) {
-            message("无法打开注册机：" + error.getMessage());
-        }
+        showScreen(REGISTRAR);
+    }
+
+    private void importBundleFromRegistrar(String content, String passphrase) {
+        if (transferUi == null || !ready || closing) { message("账号模块未就绪，请稍后重试。"); return; }
+        transferUi.importRegisteredBundle(content, passphrase.toCharArray());
     }
 
     @Override public void createStudioSession() { newStudioSession(); }
@@ -871,8 +872,12 @@ public final class MainActivity extends AppCompatActivity implements MuseWeb.Hos
         submitButton = null;
         screen = next;
         if (videoView == null) root.setBackgroundColor(rootColor());
-        body.addView(next == WEB ? renderWeb() : next == PROXIES ? renderProxyManager() : renderStudio(),
-            new FrameLayout.LayoutParams(-1, -1));
+        if (next == REGISTRAR) {
+            body.addView(com.muse.infinity.registrar.RegistrarHost.createView(this), new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            body.addView(next == WEB ? renderWeb() : next == PROXIES ? renderProxyManager() : renderStudio(),
+                new FrameLayout.LayoutParams(-1, -1));
+        }
         if (!sidebar.isOpen()) main.requestFocus();
 
         updateQuotaDots();
@@ -2458,6 +2463,7 @@ public final class MainActivity extends AppCompatActivity implements MuseWeb.Hos
         draftHandler.removeCallbacksAndMessages(null);
         if (generationSheet != null) generationSheet.dismiss();
         if (transferUi != null) transferUi.close();
+        com.muse.infinity.registrar.RegistrarBridge.setListener(null);
         dismissAccountMenu();
         clearFile();
         quotas.cancel();

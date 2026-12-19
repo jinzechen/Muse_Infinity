@@ -43,7 +43,7 @@ def _auth_headers(self):
 
 def send_otp(self, email, region=None):
     body = {"contact_point": email}
-    if region is None and self.raw_lang.lower().startswith(("ja", "zh")):
+    if region is None and self.raw_lang.lower().startswith("ja"):
         region = "JP"
     if region:
         body["region"] = region

@@ -2,6 +2,13 @@
 
 版本号以 [`frontend/package.json`](../frontend/package.json) 为准。
 
+## 1.3.0（注册机内置页面、自动入账号与简体中文，2026-12-19）
+
+- Android 注册机改为宿主 MainActivity 内的 ComposeView 页面（不再单独打开窗口/Activity），从侧栏「注册机」页签直接切入，返回时回到原界面。
+- 注册成功后自动按 `Kongbai333/muse-android` 的 `.muse-account` 协议（账号包内部随机密码即时加密、内存解密）导入到原生「账号」列表与 WebView 独立 profile；注册结果卡片新增「导入到账号」、列表新增「同步到 Muse 账号 / 同步注册结果到账号」批量同步（单包最多 32 个，已导入账号记录在本机避免重复）。
+- 应用强制使用简体中文（AppCompatDelegate 应用语言 zh-CN + Locale 简体中文），WebView 与 Meta/Muse 页面优先中文显示；注册默认语言为 zh-CN，只有选择日本語时才传日文头与 `region=JP`，中文情况下由服务端按出口 IP 推断地区（香港等节点不再被硬编码日本）。
+- 注册资料默认中文姓名；提示说明 Meta 登录风控的认证自拍页面与注册工具无关、工具不上传任何照片。
+
 ## 1.2.1（独立安装身份，2026-12-19）
 
 - 明确与原生 Muse（`com.muse.workspace.mobile`）并行安装：本应用安装身份为 `com.muse.infinity`，启动器名称改为「Muse Infinity」，图标改为蓝底白线 ∞ 无限环，便于桌面区分，不会覆盖或卸载原生 Muse。

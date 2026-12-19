@@ -398,7 +398,8 @@ private fun AccountsScreen(vm: MuseViewModel, onOpenSession: (String) -> Unit) {
                 Text("共 ${vm.registered.size} 个账号；打开会话可进入真实 muse.ai 网页，用于人工验证码、2FA 绑定/验证与排查。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ActionRow {
                     Btn("刷新", { vm.loadRegistered() })
-                    Btn("一键配置未配置 2FA", { vm.configureAll2fa() }, primary = true)
+                    Btn("同步注册结果到账号", { vm.importAllRegisteredToMuse() }, primary = true)
+                    Btn("一键配置未配置 2FA", { vm.configureAll2fa() })
                 }
             }
         }
@@ -706,6 +707,7 @@ private fun RegisteredTab(vm: MuseViewModel, modifier: Modifier) {
                     Btn("刷新", { vm.loadRegistered() })
                     Btn("测活本页", { vm.checkLive(vm.registered.map { it.optString("email") }) })
                     Btn("一键配置 2FA", { vm.configureAll2fa() })
+                    Btn("同步到 Muse 账号", { vm.importAllRegisteredToMuse() })
                 }
             }
             item {
@@ -783,6 +785,7 @@ private fun RegisteredCard(vm: MuseViewModel, row: JSONObject, checked: Boolean,
             )
             Btn("测活", { vm.checkLive(listOf(email)) })
             Btn("补兑", { vm.redeemOne(email) })
+            Btn("导入到账号", { vm.importRegisteredToMuse(email) })
             Btn("导出凭据", {
                 scope.launch {
                     try {

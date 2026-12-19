@@ -21,6 +21,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.webkit.ProfileStore;
 import androidx.webkit.WebViewFeature;
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -205,6 +206,29 @@ final class AccountTransferUi {
                 try{activity.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/octet-stream").putExtra(Intent.EXTRA_LOCAL_ONLY,true).putExtra(Intent.EXTRA_TITLE,"Muse-Accounts.muse-account"),SAVE_PACKAGE);}
                 catch(RuntimeException failure){finish(op,"io",false,null);}
+            });
+        });
+    }
+
+    /** 内置导入：注册机注册成功后把导出的 .muse-account 内容直接写入账号（不走文件选择与预览弹窗）。 */
+    void importRegisteredBundle(String content,char[] phrase){
+        if(!available()||!profileImportSupported())return;
+        Op op=begin(phrase);if(op==null)return;
+        progress(op,"正在解密并导入注册账号…");
+        io.execute(()->{
+            byte[] encrypted=null,plain=null;AccountTransferBundle result=null;String error=null;
+            try{
+                encrypted=content.getBytes(StandardCharsets.US_ASCII);
+                plain=AccountTransferCrypto.decrypt(encrypted,op.passphrase);
+                result=AccountTransferBundle.parse(plain);
+            }catch(AccountTransferCrypto.TransferException failure){error=failure.code;}
+            catch(Exception failure){error="format";}
+            finally{if(encrypted!=null)Arrays.fill(encrypted,(byte)0);if(plain!=null)Arrays.fill(plain,(byte)0);wipe(op.passphrase);}
+            AccountTransferBundle bundle=result;String answer=error;
+            main.post(()->{
+                if(!current(op))return;
+                if(answer!=null){finish(op,answer,false,null);return;}
+                op.bundle=bundle;hideProgress(op);activate(op);
             });
         });
     }

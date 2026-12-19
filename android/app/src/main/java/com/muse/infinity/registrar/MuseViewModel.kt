@@ -1,6 +1,7 @@
 package com.muse.infinity.registrar
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -487,6 +488,10 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
                         singleRunning = false
                         loadRegistered()
                         refreshStats()
+                        if (status == "done") {
+                            val doneEmail = result?.optString("email")?.takeIf { it.isNotBlank() } ?: ""
+                            if (doneEmail.isNotBlank()) importRegisteredToMuse(doneEmail)
+                        }
                     }
                 }
             } catch (_: Exception) {
@@ -846,6 +851,77 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
         dialogTitle = title
         dialogContent = content.ifBlank { "无内容" }
         dialogVisible = true
+    }
+
+    // ──────────────────────── 注册结果 → 原生 Muse 账号内置导入 ────────────────────────
+
+    private fun importPrefs() = getApplication<Application>().getSharedPreferences("muse_reg", Context.MODE_PRIVATE)
+
+    private fun importedEmails(): MutableSet<String> =
+        (importPrefs().getStringSet("muse_imported_accounts", emptySet()) ?: emptySet()).toMutableSet()
+
+    private fun markImported(email: String) {
+        val next = importedEmails()
+        next.add(email.lowercase())
+        importPrefs().edit().putStringSet("muse_imported_accounts", next).apply()
+    }
+
+    fun isImportedToMuse(email: String): Boolean = importedEmails().contains(email.lowercase())
+
+    private fun randomPassphrase(): String {
+        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+        return buildString { repeat(24) { append(alphabet[(Math.random() * alphabet.length).toInt()]) } }
+    }
+
+    fun importRegisteredToMuse(email: String) = launchSafe {
+        val target = email.trim().lowercase()
+        if (target.isBlank()) return@launchSafe
+        val listener = RegistrarBridge.listener
+        if (listener == null) {
+            toast("账号模块未就绪，请在应用主界面操作")
+            return@launchSafe
+        }
+        val passphrase = randomPassphrase()
+        val res = call("POST", "/api/registered/export/muse",
+            JSONObject().put("password", passphrase).put("emails", JSONArray(listOf(target))))
+        if (res.optInt("count") == 0) {
+            val skipped = res.optJSONArray("skipped")
+            val label = if (skipped != null && skipped.length() > 0) "缺少 hatch_sess 会话，无法导入" else "无法导出该账号"
+            toast("$target：$label")
+            return@launchSafe
+        }
+        listener.importBundle(res.optString("content"), passphrase)
+        markImported(target)
+        toast("已按 Muse 协议导入到「账号」：$target")
+    }
+
+    fun importAllRegisteredToMuse() = launchSafe {
+        val listener = RegistrarBridge.listener
+        if (listener == null) { toast("账号模块未就绪"); return@launchSafe }
+        loadRegistered()
+        val pending = registered.map { it.optString("email").lowercase() }
+            .filter { it.isNotBlank() && !isImportedToMuse(it) }
+            .distinct()
+        if (pending.isEmpty()) { toast("没有需要导入的新注册账号"); return@launchSafe }
+        val chunk = pending.take(32)
+        val passphrase = randomPassphrase()
+        val res = call("POST", "/api/registered/export/muse",
+            JSONObject().put("password", passphrase).put("emails", JSONArray(chunk)))
+        val count = res.optInt("count")
+        if (count == 0) {
+            toast("没有可导入的账号（可能缺少 hatch_sess 会话）")
+            return@launchSafe
+        }
+        listener.importBundle(res.optString("content"), passphrase)
+        // 导出顺序可能跳过无 hatch_sess 的账号，以返回的 emails 为准标记已导入。
+        val exported = res.optJSONArray("emails")
+        if (exported != null) {
+            for (i in 0 until exported.length()) {
+                val e = exported.optString(i)
+                if (e.isNotBlank()) markImported(e)
+            }
+        }
+        toast("已提交 $count 个账号导入到「账号」" + if (pending.size > 32) "（单包上限 32，剩余请再次同步）" else "")
     }
 
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
