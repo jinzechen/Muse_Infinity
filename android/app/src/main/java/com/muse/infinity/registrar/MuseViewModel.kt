@@ -801,7 +801,7 @@ class MuseViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun exportRegisteredText(format: String, emails: List<String>?, all: Boolean = false): String {
         val body = JSONObject().put("format", format)
-        if (all) body.put("all", true) else body.put("emails", JSONArray(emails ?: emptyList()))
+        if (all) body.put("all", true) else body.put("emails", JSONArray(emails ?: emptyList<String>()))
         val res = call("POST", "/api/registered/export", body)
         return if (res.has("text")) res.optString("text") else res.optString("message")
     }
